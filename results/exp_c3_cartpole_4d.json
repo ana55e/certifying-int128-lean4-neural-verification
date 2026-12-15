@@ -1,0 +1,162 @@
+{
+  "benchmark": "Exp C3: 4D CartPole w/ Nonlinear Multi-ReLU V & Saturated Controller",
+  "domain": [
+    [
+      -0.1373443603515625,
+      -0.3855133056640625,
+      -0.19207763671875,
+      -0.777618408203125
+    ],
+    [
+      0.1373443603515625,
+      0.3855133056640625,
+      0.19207763671875,
+      0.777618408203125
+    ]
+  ],
+  "modal_domain": [
+    [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  ],
+  "eq_ball": [
+    [
+      -0.25,
+      -0.25,
+      -0.25,
+      -0.25
+    ],
+    [
+      0.25,
+      0.25,
+      0.25,
+      0.25
+    ]
+  ],
+  "eq_ball_property": "one_step_roa_containment",
+  "lean_eq_ball_vol_frac": 0.00390625,
+  "rho_roa": 0.8055514213661996,
+  "u_max": 0.65,
+  "alpha_lqr": 0.88,
+  "phys_max": [
+    0.1373443603515625,
+    0.3855133056640625,
+    0.19207763671875,
+    0.777618408203125
+  ],
+  "empirical_quant_max_dV": -0.032654604109451535,
+  "nonlinearity": {
+    "n_roa_samples": 1041,
+    "v_distinct_activation_patterns": 134,
+    "ctrl_distinct_activation_patterns": 3,
+    "ctrl_saturation_frac": 0.07108549471661864
+  },
+  "train_info": {
+    "train_time_s": 32.10173700004816,
+    "device": "cuda",
+    "V_dims": [
+      4,
+      10,
+      1
+    ],
+    "ctrl_dims": [
+      4,
+      3,
+      2,
+      1
+    ],
+    "w_bits": 11,
+    "trained_ctrl_discarded": true,
+    "ctrl_construction": "biased_skip_lqr_relu",
+    "ctrl_w_bits": 14
+  },
+  "dt": 0.08333333333333333,
+  "V_dims": [
+    4,
+    10,
+    1
+  ],
+  "ctrl_dims": [
+    4,
+    3,
+    2,
+    1
+  ],
+  "w_bits": 11,
+  "ctrl_w_bits": 14,
+  "kd_stats": {
+    "leaf_certified": 25129,
+    "eq_ball": 16,
+    "outside_roa": 5604,
+    "uncertified": 0,
+    "total_terminal_cells": 30749,
+    "certified_volume_frac": 1.0,
+    "max_dV_flt": -1.6111698641907424e-07,
+    "max_dyn_err_flt": 0.14888381958007812,
+    "min_margin_int": 5804851199,
+    "fallback_count": 0,
+    "tree_depth_max": 33,
+    "verify_time_s": 350.13786800019443,
+    "eq_ball_certified": true,
+    "eq_ball_leaves": 125
+  },
+  "direct_trace_pass_of_16": 0,
+  "full_subtree_covered_of_16": 16,
+  "total_boundary_subtree_leaves": 36,
+  "boundary_subtree_leaf_counts": [
+    3,
+    2,
+    3,
+    2,
+    2,
+    2,
+    2,
+    3,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    2
+  ],
+  "eq_ball_certified": true,
+  "eq_ball_leaves": 125,
+  "lean_export": {
+    "lean_file": "D:\\math_ideas\\sound_float_to_int_neural_verification\\lean_verifier\\CertVerifier\\Benchmarks\\CartPole4DCert.lean",
+    "num_cells_exported": 16,
+    "total_boundary_subtree_leaves": 36,
+    "subtree_leaf_counts": [
+      3,
+      2,
+      3,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2
+    ],
+    "num_eq_leaves": 125,
+    "num_shards": 11
+  },
+  "lean_verified": true,
+  "lean_compile_s": 105.88457130035385
+}

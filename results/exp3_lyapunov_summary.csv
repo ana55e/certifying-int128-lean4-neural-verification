@@ -1,0 +1,4 @@
+method,total_evals,certified_cells,uncertified_cells,naive_interval_certified_cells,certified_area,target_annulus_area,coverage_pct,runtime_sec
+uniform_8x8_coupled_int,64,32,32,0,2.0,3.9375,50.79,0.9867
+uniform_16x16_coupled_int,252,224,28,0,3.5,3.9375,88.89,4.2509
+adaptive_quadtree_coupled_int,380,288,0,0,3.9375,3.9375,100.0,6.6206

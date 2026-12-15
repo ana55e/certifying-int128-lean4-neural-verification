@@ -1,0 +1,1287 @@
+{
+  "benchmark": "Official VNN-COMP 2023 Ground-Truth Audit + nnenum 1.0.1 Matched 5.0s Baseline",
+  "ground_truth": {
+    "total": 186,
+    "unsat": 139,
+    "sat": 47,
+    "sources": [
+      "https://raw.githubusercontent.com/VNN-COMP/vnncomp2023_results/main/nnenum/2023_acasxu/results.csv",
+      "https://raw.githubusercontent.com/VNN-COMP/vnncomp2023_results/main/alpha_beta_crown/2023_acasxu/results.csv"
+    ]
+  },
+  "arms": {
+    "nnenum_1proc_5s": {
+      "unsat_solved": 106,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 76.26,
+      "sat_solved": 42,
+      "sat_gt": 47,
+      "sat_recall_pct": 89.36,
+      "total_solved": 148,
+      "unknown": 38,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 38,
+      "all_186_mean_s": 1.8002,
+      "all_186_median_s": 0.1258,
+      "solved_only_mean_s": 0.5917,
+      "solved_only_median_s": 0.0697,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 20,
+          "sat": 0,
+          "unk": 25,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 1,
+          "sat": 36,
+          "unk": 8,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 42,
+          "sat": 3,
+          "unk": 0,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 42,
+          "sat": 3,
+          "unk": 0,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 1,
+          "sat": 0,
+          "unk": 0,
+          "wrong": 0
+        }
+      }
+    },
+    "ours_cpu_to_int128_bab": {
+      "unsat_solved": 87,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 62.59,
+      "sat_solved": 41,
+      "sat_gt": 47,
+      "sat_recall_pct": 87.23,
+      "total_solved": 128,
+      "unknown": 58,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 58,
+      "all_186_mean_s": 2.09,
+      "all_186_median_s": 0.7976,
+      "solved_only_mean_s": 0.748,
+      "solved_only_median_s": 0.3577,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 21,
+          "sat": 0,
+          "unk": 24,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 35,
+          "unk": 10,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 29,
+          "sat": 3,
+          "unk": 13,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 37,
+          "sat": 3,
+          "unk": 5,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "ours_gpu_to_int128_bab": {
+      "unsat_solved": 82,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 58.99,
+      "sat_solved": 41,
+      "sat_gt": 47,
+      "sat_recall_pct": 87.23,
+      "total_solved": 123,
+      "unknown": 63,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 63,
+      "all_186_mean_s": 2.8102,
+      "all_186_median_s": 1.7938,
+      "solved_only_mean_s": 1.6439,
+      "solved_only_median_s": 1.2511,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 17,
+          "sat": 0,
+          "unk": 28,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 35,
+          "unk": 10,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 29,
+          "sat": 3,
+          "unk": 13,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 36,
+          "sat": 3,
+          "unk": 6,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "outward_fp64_bab": {
+      "unsat_solved": 84,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 60.43,
+      "sat_solved": 41,
+      "sat_gt": 47,
+      "sat_recall_pct": 87.23,
+      "total_solved": 125,
+      "unknown": 61,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 61,
+      "all_186_mean_s": 2.4002,
+      "all_186_median_s": 1.28,
+      "solved_only_mean_s": 1.0808,
+      "solved_only_median_s": 0.5142,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 18,
+          "sat": 0,
+          "unk": 27,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 35,
+          "unk": 10,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 29,
+          "sat": 3,
+          "unk": 13,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 37,
+          "sat": 3,
+          "unk": 5,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "outward_fp64_gpu_bab": {
+      "unsat_solved": 83,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 59.71,
+      "sat_solved": 41,
+      "sat_gt": 47,
+      "sat_recall_pct": 87.23,
+      "total_solved": 124,
+      "unknown": 62,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 62,
+      "all_186_mean_s": 2.8481,
+      "all_186_median_s": 1.9132,
+      "solved_only_mean_s": 1.7205,
+      "solved_only_median_s": 1.2866,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 18,
+          "sat": 0,
+          "unk": 27,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 35,
+          "unk": 10,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 29,
+          "sat": 3,
+          "unk": 13,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 36,
+          "sat": 3,
+          "unk": 6,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "ours_int128_root": {
+      "unsat_solved": 16,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 11.51,
+      "sat_solved": 0,
+      "sat_gt": 47,
+      "sat_recall_pct": 0.0,
+      "total_solved": 16,
+      "unknown": 170,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 170,
+      "all_186_mean_s": 0.8677,
+      "all_186_median_s": 1.1302,
+      "solved_only_mean_s": 0.3815,
+      "solved_only_median_s": 0.2983,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 10,
+          "sat": 0,
+          "unk": 35,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 6,
+          "sat": 0,
+          "unk": 39,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "outward_fp64_root": {
+      "unsat_solved": 16,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 11.51,
+      "sat_solved": 0,
+      "sat_gt": 47,
+      "sat_recall_pct": 0.0,
+      "total_solved": 16,
+      "unknown": 170,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 170,
+      "all_186_mean_s": 0.8656,
+      "all_186_median_s": 1.127,
+      "solved_only_mean_s": 0.3844,
+      "solved_only_median_s": 0.3018,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 10,
+          "sat": 0,
+          "unk": 35,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 6,
+          "sat": 0,
+          "unk": 39,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "triangle_lp_highs_root": {
+      "unsat_solved": 16,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 11.51,
+      "sat_solved": 0,
+      "sat_gt": 47,
+      "sat_recall_pct": 0.0,
+      "total_solved": 16,
+      "unknown": 170,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 170,
+      "all_186_mean_s": 0.2285,
+      "all_186_median_s": 0.19,
+      "solved_only_mean_s": 0.05,
+      "solved_only_median_s": 0.0404,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 10,
+          "sat": 0,
+          "unk": 35,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 6,
+          "sat": 0,
+          "unk": 39,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "bf16_root": {
+      "unsat_solved": 16,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 11.51,
+      "sat_solved": 0,
+      "sat_gt": 47,
+      "sat_recall_pct": 0.0,
+      "total_solved": 16,
+      "unknown": 170,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 170,
+      "all_186_mean_s": 1.0083,
+      "all_186_median_s": 1.3039,
+      "solved_only_mean_s": 0.4411,
+      "solved_only_median_s": 0.3482,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 10,
+          "sat": 0,
+          "unk": 35,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 6,
+          "sat": 0,
+          "unk": 39,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "fp16_root": {
+      "unsat_solved": 16,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 11.51,
+      "sat_solved": 0,
+      "sat_gt": 47,
+      "sat_recall_pct": 0.0,
+      "total_solved": 16,
+      "unknown": 170,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 170,
+      "all_186_mean_s": 1.0123,
+      "all_186_median_s": 1.3052,
+      "solved_only_mean_s": 0.4406,
+      "solved_only_median_s": 0.3413,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 10,
+          "sat": 0,
+          "unk": 35,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 6,
+          "sat": 0,
+          "unk": 39,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    },
+    "fp32_root": {
+      "unsat_solved": 16,
+      "unsat_gt": 139,
+      "unsat_recall_pct": 11.51,
+      "sat_solved": 0,
+      "sat_gt": 47,
+      "sat_recall_pct": 0.0,
+      "total_solved": 16,
+      "unknown": 170,
+      "wrong_vs_gt": 0,
+      "unknown_box_cap_4096": 0,
+      "unknown_timeout": 170,
+      "all_186_mean_s": 1.002,
+      "all_186_median_s": 1.3011,
+      "solved_only_mean_s": 0.4386,
+      "solved_only_median_s": 0.341,
+      "by_property": {
+        "prop_1": {
+          "n": 45,
+          "gt_unsat": 45,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_2": {
+          "n": 45,
+          "gt_unsat": 6,
+          "gt_sat": 39,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 45,
+          "wrong": 0
+        },
+        "prop_3": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 10,
+          "sat": 0,
+          "unk": 35,
+          "wrong": 0
+        },
+        "prop_4": {
+          "n": 45,
+          "gt_unsat": 42,
+          "gt_sat": 3,
+          "unsat": 6,
+          "sat": 0,
+          "unk": 39,
+          "wrong": 0
+        },
+        "prop_5": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_6": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_7": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_8": {
+          "n": 1,
+          "gt_unsat": 0,
+          "gt_sat": 1,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_9": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        },
+        "prop_10": {
+          "n": 1,
+          "gt_unsat": 1,
+          "gt_sat": 0,
+          "unsat": 0,
+          "sat": 0,
+          "unk": 1,
+          "wrong": 0
+        }
+      }
+    }
+  },
+  "head_to_head_vs_nnenum": {
+    "both_solved": 120,
+    "only_ours_cpu_solved": 8,
+    "only_nnenum_solved": 28,
+    "neither_solved": 30
+  },
+  "missed_sat_analysis": [
+    {
+      "onnx": "ACASXU_run2a_1_3_batch_2000.onnx",
+      "vnnlib": "prop_2.vnnlib",
+      "ours_cpu_status": "timeout",
+      "ours_cpu_s": 5.06888,
+      "ours_cpu_boxes": 258,
+      "outward64_bab_status": "timeout",
+      "nnenum_status": "SAT",
+      "nnenum_s": 2.251421,
+      "nnenum_stars": 225
+    },
+    {
+      "onnx": "ACASXU_run2a_1_5_batch_2000.onnx",
+      "vnnlib": "prop_2.vnnlib",
+      "ours_cpu_status": "timeout",
+      "ours_cpu_s": 5.05944,
+      "ours_cpu_boxes": 258,
+      "outward64_bab_status": "timeout",
+      "nnenum_status": "SAT",
+      "nnenum_s": 0.598343,
+      "nnenum_stars": 44
+    },
+    {
+      "onnx": "ACASXU_run2a_1_6_batch_2000.onnx",
+      "vnnlib": "prop_2.vnnlib",
+      "ours_cpu_status": "timeout",
+      "ours_cpu_s": 5.0004,
+      "ours_cpu_boxes": 258,
+      "outward64_bab_status": "timeout",
+      "nnenum_status": "SAT",
+      "nnenum_s": 2.95633,
+      "nnenum_stars": 271
+    },
+    {
+      "onnx": "ACASXU_run2a_5_3_batch_2000.onnx",
+      "vnnlib": "prop_2.vnnlib",
+      "ours_cpu_status": "timeout",
+      "ours_cpu_s": 5.09444,
+      "ours_cpu_boxes": 258,
+      "outward64_bab_status": "timeout",
+      "nnenum_status": "SAT",
+      "nnenum_s": 1.932752,
+      "nnenum_stars": 210
+    },
+    {
+      "onnx": "ACASXU_run2a_1_9_batch_2000.onnx",
+      "vnnlib": "prop_7.vnnlib",
+      "ours_cpu_status": "timeout",
+      "ours_cpu_s": 5.05345,
+      "ours_cpu_boxes": 257,
+      "outward64_bab_status": "timeout",
+      "nnenum_status": "timeout",
+      "nnenum_s": 5.001881,
+      "nnenum_stars": 475
+    },
+    {
+      "onnx": "ACASXU_run2a_2_9_batch_2000.onnx",
+      "vnnlib": "prop_8.vnnlib",
+      "ours_cpu_status": "timeout",
+      "ours_cpu_s": 5.11238,
+      "ours_cpu_boxes": 384,
+      "outward64_bab_status": "timeout",
+      "nnenum_status": "timeout",
+      "nnenum_s": 5.001484,
+      "nnenum_stars": 436
+    }
+  ]
+}

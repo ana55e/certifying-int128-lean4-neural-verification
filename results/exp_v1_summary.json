@@ -1,0 +1,358 @@
+{
+  "benchmark": "Exp V1: 186-Instance VNN-COMP ACAS Xu Benchmark",
+  "device": "cuda",
+  "precision": {
+    "w_bits": 24,
+    "x_bits": 20,
+    "B_work": 30,
+    "B_a": 24,
+    "B_lam": 16
+  },
+  "onnx_validation": {
+    "num_models": 45,
+    "w_bits": 24,
+    "num_eval_pts": 500,
+    "max_abs_err": 5.978692250496742e-06,
+    "max_rel_err": 5.978692250496742e-06,
+    "avg_max_abs_err": 1.068612081881532e-06,
+    "worst_model": "ACASXU_run2a_4_9_batch_2000.onnx"
+  },
+  "ground_truth_note": "benchmarks/acasxu/acasxu_instances.csv supplies (onnx, vnnlib, timeout) tuples without ground-truth labels; soundness is audited via zero disagreements between Outward-FP64, HiGHS Triangle-LP, Exact-Int128, and exact integer counterexample checking (eval_exact_int), plus Z3 exact SMT cross-validation in Exp V4.",
+  "total_instances": 186,
+  "total_fallbacks": 0,
+  "root_method_summary": {
+    "bf16_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 187.55002320002367,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 1.00833
+    },
+    "fp16_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 188.2830662997347,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 1.01227
+    },
+    "fp32_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 186.3713624997485,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 1.002
+    },
+    "outward_fp64_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 161.00840739958372,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 0.86564
+    },
+    "triangle_lp_highs_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 42.4963374001679,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 0.22847
+    },
+    "ours_int128_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 161.38573859970717,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 0.86767
+    }
+  },
+  "bab_method_summary": {
+    "outward_fp64_bab": {
+      "UNSAT": 84,
+      "SAT": 41,
+      "other": 61,
+      "time_sum": 446.42998559965395,
+      "false_unsat": 0,
+      "solved": 125,
+      "avg_s": 2.40016
+    },
+    "outward_fp64_gpu_bab": {
+      "UNSAT": 83,
+      "SAT": 41,
+      "other": 62,
+      "time_sum": 529.7480387996062,
+      "false_unsat": 0,
+      "solved": 124,
+      "avg_s": 2.84811
+    },
+    "ours_gpu_to_int128_bab": {
+      "UNSAT": 82,
+      "SAT": 41,
+      "other": 63,
+      "time_sum": 522.7039744000178,
+      "false_unsat": 0,
+      "solved": 123,
+      "avg_s": 2.81024
+    }
+  },
+  "method_summary": {
+    "bf16_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 187.55002320002367,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 1.00833
+    },
+    "fp16_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 188.2830662997347,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 1.01227
+    },
+    "fp32_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 186.3713624997485,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 1.002
+    },
+    "outward_fp64_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 161.00840739958372,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 0.86564
+    },
+    "triangle_lp_highs_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 42.4963374001679,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 0.22847
+    },
+    "ours_int128_root": {
+      "UNSAT": 16,
+      "SAT": 0,
+      "other": 170,
+      "time_sum": 161.38573859970717,
+      "false_unsat": 0,
+      "solved": 16,
+      "avg_s": 0.86767
+    },
+    "outward_fp64_bab": {
+      "UNSAT": 84,
+      "SAT": 41,
+      "other": 61,
+      "time_sum": 446.42998559965395,
+      "false_unsat": 0,
+      "solved": 125,
+      "avg_s": 2.40016
+    },
+    "outward_fp64_gpu_bab": {
+      "UNSAT": 83,
+      "SAT": 41,
+      "other": 62,
+      "time_sum": 529.7480387996062,
+      "false_unsat": 0,
+      "solved": 124,
+      "avg_s": 2.84811
+    },
+    "ours_gpu_to_int128_bab": {
+      "UNSAT": 82,
+      "SAT": 41,
+      "other": 63,
+      "time_sum": 522.7039744000178,
+      "false_unsat": 0,
+      "solved": 123,
+      "avg_s": 2.81024
+    }
+  },
+  "by_property": {
+    "prop_1": {
+      "n": 45,
+      "UNSAT": 17,
+      "SAT": 0,
+      "timeout": 28,
+      "outward64_bab_UNSAT": 18,
+      "outward64_bab_SAT": 0,
+      "outward64_gpu_bab_UNSAT": 18,
+      "outward64_gpu_bab_SAT": 0,
+      "lp_UNSAT": 0
+    },
+    "prop_2": {
+      "n": 45,
+      "UNSAT": 0,
+      "SAT": 35,
+      "timeout": 10,
+      "outward64_bab_UNSAT": 0,
+      "outward64_bab_SAT": 35,
+      "outward64_gpu_bab_UNSAT": 0,
+      "outward64_gpu_bab_SAT": 35,
+      "lp_UNSAT": 0
+    },
+    "prop_3": {
+      "n": 45,
+      "UNSAT": 29,
+      "SAT": 3,
+      "timeout": 13,
+      "outward64_bab_UNSAT": 29,
+      "outward64_bab_SAT": 3,
+      "outward64_gpu_bab_UNSAT": 29,
+      "outward64_gpu_bab_SAT": 3,
+      "lp_UNSAT": 10
+    },
+    "prop_4": {
+      "n": 45,
+      "UNSAT": 36,
+      "SAT": 3,
+      "timeout": 6,
+      "outward64_bab_UNSAT": 37,
+      "outward64_bab_SAT": 3,
+      "outward64_gpu_bab_UNSAT": 36,
+      "outward64_gpu_bab_SAT": 3,
+      "lp_UNSAT": 6
+    },
+    "prop_5": {
+      "n": 1,
+      "UNSAT": 0,
+      "SAT": 0,
+      "timeout": 1,
+      "outward64_bab_UNSAT": 0,
+      "outward64_bab_SAT": 0,
+      "outward64_gpu_bab_UNSAT": 0,
+      "outward64_gpu_bab_SAT": 0,
+      "lp_UNSAT": 0
+    },
+    "prop_6": {
+      "n": 1,
+      "UNSAT": 0,
+      "SAT": 0,
+      "timeout": 1,
+      "outward64_bab_UNSAT": 0,
+      "outward64_bab_SAT": 0,
+      "outward64_gpu_bab_UNSAT": 0,
+      "outward64_gpu_bab_SAT": 0,
+      "lp_UNSAT": 0
+    },
+    "prop_7": {
+      "n": 1,
+      "UNSAT": 0,
+      "SAT": 0,
+      "timeout": 1,
+      "outward64_bab_UNSAT": 0,
+      "outward64_bab_SAT": 0,
+      "outward64_gpu_bab_UNSAT": 0,
+      "outward64_gpu_bab_SAT": 0,
+      "lp_UNSAT": 0
+    },
+    "prop_8": {
+      "n": 1,
+      "UNSAT": 0,
+      "SAT": 0,
+      "timeout": 1,
+      "outward64_bab_UNSAT": 0,
+      "outward64_bab_SAT": 0,
+      "outward64_gpu_bab_UNSAT": 0,
+      "outward64_gpu_bab_SAT": 0,
+      "lp_UNSAT": 0
+    },
+    "prop_9": {
+      "n": 1,
+      "UNSAT": 0,
+      "SAT": 0,
+      "timeout": 1,
+      "outward64_bab_UNSAT": 0,
+      "outward64_bab_SAT": 0,
+      "outward64_gpu_bab_UNSAT": 0,
+      "outward64_gpu_bab_SAT": 0,
+      "lp_UNSAT": 0
+    },
+    "prop_10": {
+      "n": 1,
+      "UNSAT": 0,
+      "SAT": 0,
+      "timeout": 1,
+      "outward64_bab_UNSAT": 0,
+      "outward64_bab_SAT": 0,
+      "outward64_gpu_bab_UNSAT": 0,
+      "outward64_gpu_bab_SAT": 0,
+      "lp_UNSAT": 0
+    }
+  },
+  "lean_acasxu_2full_proofs": {
+    "lean_file": "D:\\math_ideas\\sound_float_to_int_neural_verification\\lean_verifier\\CertVerifier\\Benchmarks\\AcasXuCert.lean",
+    "compile_s": 324.605,
+    "verified": true,
+    "num_full_domain_proofs": 2,
+    "subbox_frac": 1.0,
+    "instances": [
+      {
+        "onnx": "ACASXU_run2a_1_6_batch_2000.onnx",
+        "vnnlib": "prop_3.vnnlib",
+        "subbox_frac": 1.0,
+        "x_lo_b": [
+          -325914624,
+          -10254336,
+          529762304,
+          322121728,
+          322121728
+        ],
+        "x_hi_b": [
+          -320568320,
+          10254336,
+          536870912,
+          536870912,
+          536870912
+        ],
+        "lb_int": 68886155467604,
+        "rhs_floor": 0,
+        "eps_onnx_int": 522097390137,
+        "net_margin_int": 68364058077467
+      },
+      {
+        "onnx": "ACASXU_run2a_2_9_batch_2000.onnx",
+        "vnnlib": "prop_4.vnnlib",
+        "subbox_frac": 1.0,
+        "x_lo_b": [
+          -325914624,
+          -10254336,
+          0,
+          341644288,
+          89478144
+        ],
+        "x_hi_b": [
+          -320568320,
+          10254336,
+          0,
+          536870912,
+          178957312
+        ],
+        "lb_int": 618275266499735,
+        "rhs_floor": 0,
+        "eps_onnx_int": 404617029880,
+        "net_margin_int": 617870649469855
+      }
+    ]
+  }
+}

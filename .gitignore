@@ -1,0 +1,48 @@
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Compiled native C libraries / objects
+*.dll
+*.so
+*.dylib
+*.exe
+*.o
+*.obj
+*.lib
+*.exp
+
+# Lean 4 build & dependency cache (sources & lakefile.lean kept)
+lean_verifier/.lake/
+lean_verifier/build/
+
+# LaTeX build artifacts & Overleaf zips
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.pdf_tex
+*_overleaf.zip
+
+# Prior venue draft folder (kept local only)
+jsa_submission/
+
+# Local internal notes / drafts (kept private)
+sound_float_to_int_neural_verification.md
+option_b_fp16_gpu_int_verification.md
+paper_manuscript.md
+paper_results_option_a.md
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

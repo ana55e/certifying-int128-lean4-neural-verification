@@ -1,0 +1,111 @@
+{
+  "benchmark": "Cross-Compiler-Flag Determinism & Soundness Audit",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "machine": "AMD64",
+  "gcc_version": "gcc (Rev11, Built by MSYS2 project) 12.2.0",
+  "clang_available": false,
+  "msvc_int128_note": "__int128 is supported natively on 64-bit GCC/Clang targets (x86_64/aarch64) but not in MSVC or 32-bit ILP32 ABIs without wide-int emulation.",
+  "c_int128_profiles": {
+    "int_O0": {
+      "flags": [
+        "-O0"
+      ],
+      "cases_checked": 41,
+      "bit_mismatches_vs_O0": 0,
+      "false_positives_of_35": 0,
+      "acasxu_1_1_lb_int": "-330369220333336473767"
+    },
+    "int_O2": {
+      "flags": [
+        "-O2"
+      ],
+      "cases_checked": 41,
+      "bit_mismatches_vs_O0": 0,
+      "false_positives_of_35": 0,
+      "acasxu_1_1_lb_int": "-330369220333336473767"
+    },
+    "int_O3": {
+      "flags": [
+        "-O3"
+      ],
+      "cases_checked": 41,
+      "bit_mismatches_vs_O0": 0,
+      "false_positives_of_35": 0,
+      "acasxu_1_1_lb_int": "-330369220333336473767"
+    },
+    "int_O3_fma": {
+      "flags": [
+        "-O3",
+        "-mfma",
+        "-ffp-contract=fast"
+      ],
+      "cases_checked": 41,
+      "bit_mismatches_vs_O0": 0,
+      "false_positives_of_35": 0,
+      "acasxu_1_1_lb_int": "-330369220333336473767"
+    }
+  },
+  "outward_fp64_profiles": {
+    "fp64_O2_rounding_safe": {
+      "flags": [
+        "-O2",
+        "-frounding-math",
+        "-fno-fast-math"
+      ],
+      "test_rounding_modes_pass": true,
+      "runtime_guard_rejected": false,
+      "cases_checked": 41,
+      "neg_inf_guarded_count": 0,
+      "false_positives_of_35": 0,
+      "unsound_vs_witness": 0,
+      "max_abs_drift_vs_O2_safe": 0.0,
+      "acasxu_1_1_lb_f64": -1146.1944708500046
+    },
+    "fp64_O3_rounding_safe": {
+      "flags": [
+        "-O3",
+        "-frounding-math",
+        "-fno-fast-math"
+      ],
+      "test_rounding_modes_pass": true,
+      "runtime_guard_rejected": false,
+      "cases_checked": 41,
+      "neg_inf_guarded_count": 0,
+      "false_positives_of_35": 0,
+      "unsound_vs_witness": 0,
+      "max_abs_drift_vs_O2_safe": 0.0,
+      "acasxu_1_1_lb_f64": -1146.1944708500046
+    },
+    "fp64_O3_rounding_fma": {
+      "flags": [
+        "-O3",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-mfma",
+        "-ffp-contract=fast"
+      ],
+      "test_rounding_modes_pass": true,
+      "runtime_guard_rejected": false,
+      "cases_checked": 41,
+      "neg_inf_guarded_count": 0,
+      "false_positives_of_35": 0,
+      "unsound_vs_witness": 0,
+      "max_abs_drift_vs_O2_safe": 1.0477378964424133e-09,
+      "acasxu_1_1_lb_f64": -1146.194470850004
+    },
+    "fp64_O3_fastmath": {
+      "flags": [
+        "-O3",
+        "-ffast-math"
+      ],
+      "test_rounding_modes_pass": false,
+      "runtime_guard_rejected": true,
+      "cases_checked": 41,
+      "neg_inf_guarded_count": 41,
+      "false_positives_of_35": 0,
+      "unsound_vs_witness": 0,
+      "max_abs_drift_vs_O2_safe": null,
+      "acasxu_1_1_lb_f64": "-inf"
+    }
+  }
+}

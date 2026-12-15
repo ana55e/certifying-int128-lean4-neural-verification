@@ -1,0 +1,84 @@
+{
+  "benchmark": "Exp C1: 2D Inverted Pendulum + Saturated Neural Controller",
+  "domain": [
+    [
+      -0.88,
+      -2.4
+    ],
+    [
+      0.88,
+      2.4
+    ]
+  ],
+  "eq_ball": [
+    -0.04,
+    0.04
+  ],
+  "rho_roa": 3.258471933141244,
+  "u_max": 6.5,
+  "dt": 0.03125,
+  "V_dims": [
+    2,
+    16,
+    16,
+    1
+  ],
+  "ctrl_dims": [
+    2,
+    12,
+    2,
+    1
+  ],
+  "w_bits": 11,
+  "B_work": 18,
+  "B_a": 14,
+  "B_lam": 10,
+  "B_dyn": 18,
+  "train_info": {
+    "train_time_s": 14.026270899921656,
+    "device": "cuda",
+    "V_dims": [
+      2,
+      16,
+      16,
+      1
+    ],
+    "ctrl_dims": [
+      2,
+      12,
+      2,
+      1
+    ],
+    "w_bits": 11
+  },
+  "nonlinearity": {
+    "n_roa_samples": 5522,
+    "v_distinct_activation_patterns": 40,
+    "ctrl_distinct_activation_patterns": 24,
+    "ctrl_saturation_frac": 0.09163346613545817
+  },
+  "kd_stats": {
+    "leaf_certified": 288,
+    "eq_ball": 6,
+    "outside_roa": 32,
+    "uncertified": 0,
+    "total_terminal_cells": 326,
+    "certified_volume_frac": 1.0,
+    "max_dV_flt": -0.0007433254816220369,
+    "max_dyn_err_flt": 0.031490325927734375,
+    "min_margin_int": 418455045255,
+    "fallback_count": 0,
+    "tree_depth_max": 19,
+    "verify_time_s": 0.5025530001148582
+  },
+  "lean_export": {
+    "lean_file": "D:\\math_ideas\\sound_float_to_int_neural_verification\\lean_verifier\\CertVerifier\\Benchmarks\\PendulumFullCert.lean",
+    "num_leaves_emitted": 320,
+    "num_eq_leaves": 1,
+    "num_subtrees": 219,
+    "num_shards": 12
+  },
+  "lean_verified": true,
+  "lean_compile_s": 209.04276079987176,
+  "empirical_quant_max_dV": -0.0072706897379817
+}

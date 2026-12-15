@@ -1,0 +1,103 @@
+{
+  "benchmark": "Exp C2: 2D Path-Tracking Dubins Lyapunov + Gap-Free 2D Obstacle-Avoidance Neural CBF",
+  "partA_dubins": {
+    "domain": [
+      [
+        -0.75,
+        -0.75
+      ],
+      [
+        0.75,
+        0.75
+      ]
+    ],
+    "rho_roa": 1.4437019863836766,
+    "u_max": 1.15,
+    "R": 4.0,
+    "v": 1.0,
+    "dt": 0.0625,
+    "train_info": {
+      "train_time_s": 14.739839700050652,
+      "device": "cuda",
+      "V_dims": [
+        2,
+        12,
+        12,
+        1
+      ],
+      "ctrl_dims": [
+        2,
+        8,
+        2,
+        1
+      ],
+      "w_bits": 11
+    },
+    "nonlinearity": {
+      "n_roa_samples": 3040,
+      "v_distinct_activation_patterns": 26,
+      "ctrl_distinct_activation_patterns": 19,
+      "ctrl_saturation_frac": 0.18552631578947368
+    },
+    "kd_stats": {
+      "leaf_certified": 230,
+      "eq_ball": 20,
+      "outside_roa": 33,
+      "uncertified": 0,
+      "total_terminal_cells": 283,
+      "certified_volume_frac": 1.0,
+      "max_dV_flt": -4.8332239202864e-05,
+      "max_dyn_err_flt": 0.009731292724609375,
+      "min_margin_int": 27208631807,
+      "fallback_count": 0,
+      "tree_depth_max": 16,
+      "verify_time_s": 0.5298490999266505
+    },
+    "lean_export": {
+      "lean_file": "D:\\math_ideas\\sound_float_to_int_neural_verification\\lean_verifier\\CertVerifier\\Benchmarks\\PathTrackingCert.lean",
+      "num_leaves_emitted": 263,
+      "num_eq_leaves": 1,
+      "num_subtrees": 198,
+      "num_shards": 12
+    },
+    "lean_verified": true,
+    "lean_compile_s": 116.652
+  },
+  "partB_cbf": {
+    "domain": [
+      [
+        -1.75,
+        -1.75
+      ],
+      [
+        1.75,
+        1.75
+      ]
+    ],
+    "train_info": {
+      "train_time_s": 16.539530100068077,
+      "device": "cuda"
+    },
+    "cbf_stats": {
+      "cbf_outside_safe_cells": 120,
+      "cbf_safe_invariance_cells": 186,
+      "cbf_uncert": 0,
+      "obs_inside_cells": 371,
+      "obs_outside_ball_cells": 428,
+      "obs_uncert": 0,
+      "one_minus_alpha": 0.625,
+      "obs_rad2": 0.3125
+    },
+    "lean_export": {
+      "lean_file": "D:\\math_ideas\\sound_float_to_int_neural_verification\\lean_verifier\\CertVerifier\\Benchmarks\\CBFSafetyCert.lean",
+      "num_cbf_leaves": 306,
+      "num_obs_leaves": 371,
+      "num_subtrees": 549,
+      "num_shards": 12
+    },
+    "lean_verified": true,
+    "lean_compile_s": 249.4305938000325
+  },
+  "lean_verified": true,
+  "lean_compile_s": 366.083
+}

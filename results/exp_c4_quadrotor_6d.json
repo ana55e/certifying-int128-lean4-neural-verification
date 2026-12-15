@@ -1,0 +1,188 @@
+{
+  "benchmark": "Exp C4: 6D Planar Quadrotor (PVTOL) w/ Nonlinear Multi-ReLU V & Saturated 2D Controller",
+  "synthesis_type": "analytical_modal_l1_plus_relu_no_training",
+  "domain": [
+    [
+      -0.0184783935546875,
+      -0.0338897705078125,
+      -0.0150146484375,
+      -0.0445709228515625,
+      -0.088409423828125,
+      -0.07110595703125
+    ],
+    [
+      0.0184783935546875,
+      0.0338897705078125,
+      0.0150146484375,
+      0.0445709228515625,
+      0.088409423828125,
+      0.07110595703125
+    ]
+  ],
+  "modal_domain": [
+    [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  ],
+  "eq_ball": [
+    [
+      -0.25,
+      -0.25,
+      -0.25,
+      -0.25,
+      -0.25,
+      -0.25
+    ],
+    [
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25
+    ]
+  ],
+  "eq_ball_property": "self_invariance_of_eq_ball",
+  "eq_rho_float": 2.0,
+  "max_corner_V": 1.5,
+  "lean_eq_ball_vol_frac": 0.000244140625,
+  "full_hypercube_invariant": true,
+  "exact_boundary_min_V": 1.0,
+  "rho_roa": 1.0,
+  "u_clip": [
+    0.0939,
+    0.00924
+  ],
+  "poles_h": [
+    0.28,
+    0.54,
+    0.74,
+    0.86
+  ],
+  "poles_v": [
+    0.7,
+    0.84
+  ],
+  "phys_roa_semi_axes": [
+    0.0184783935546875,
+    0.0338897705078125,
+    0.0150146484375,
+    0.0445709228515625,
+    0.088409423828125,
+    0.07110595703125
+  ],
+  "empirical_quant_max_dV": -0.17796058430264106,
+  "nonlinearity": {
+    "n_roa_samples": 50000,
+    "v_distinct_activation_patterns": 124,
+    "ctrl_distinct_activation_patterns": 5,
+    "ctrl_saturation_frac": 0.08192
+  },
+  "train_info": {
+    "method": "decoupled_modal_place_poles_and_nonlinear_bias_relu",
+    "poles_h": [
+      0.28,
+      0.54,
+      0.74,
+      0.86
+    ],
+    "poles_v": [
+      0.7,
+      0.84
+    ],
+    "B_lin": 8.0
+  },
+  "dt": 0.08333333333333333,
+  "V_dims": [
+    6,
+    14,
+    1
+  ],
+  "ctrl_dims": [
+    6,
+    4,
+    4,
+    2
+  ],
+  "w_bits": 11,
+  "ctrl_w_bits": 16,
+  "kd_stats": {
+    "leaf_certified": 9415,
+    "eq_ball": 64,
+    "outside_roa": 0,
+    "uncertified": 0,
+    "total_terminal_cells": 9479,
+    "certified_volume_frac": 1.0,
+    "max_dV_flt": -2.4921901058405638e-06,
+    "max_dyn_err_flt": 0.11822891235351562,
+    "min_margin_int": 89790611455,
+    "fallback_count": 0,
+    "tree_depth_max": 25,
+    "verify_time_s": 133.50997700029984,
+    "eq_ball_certified": true,
+    "eq_ball_leaves": 1
+  },
+  "direct_trace_pass_of_16": 0,
+  "full_subtree_covered_of_16": 16,
+  "total_boundary_subtree_leaves": 138,
+  "boundary_subtree_leaf_counts": [
+    3,
+    17,
+    17,
+    2,
+    2,
+    2,
+    2,
+    25,
+    25,
+    2,
+    2,
+    3,
+    3,
+    3,
+    15,
+    15
+  ],
+  "eq_ball_certified": true,
+  "eq_ball_leaves": 1,
+  "lean_export": {
+    "lean_file": "D:\\math_ideas\\sound_float_to_int_neural_verification\\lean_verifier\\CertVerifier\\Benchmarks\\Quadrotor6DCert.lean",
+    "num_cells_exported": 16,
+    "total_boundary_subtree_leaves": 138,
+    "subtree_leaf_counts": [
+      3,
+      17,
+      17,
+      2,
+      2,
+      2,
+      2,
+      25,
+      25,
+      2,
+      2,
+      3,
+      3,
+      3,
+      15,
+      15
+    ],
+    "num_eq_leaves": 1,
+    "num_shards": 9
+  },
+  "lean_verified": true,
+  "lean_compile_s": 118.91441610036418
+}

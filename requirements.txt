@@ -1,0 +1,6 @@
+numpy>=1.24,<2.3
+scipy>=1.11
+torch>=2.1
+onnx>=1.14
+z3-solver>=4.12
+matplotlib>=3.7

@@ -1,0 +1,5 @@
+Certifying 3-stage architecture separates float search from exact checking.
+0/35 FP exploits and 0 GCC/FMA bit drift; TCB fuzzed on 10,000+200 cases.
+128/186 ACAS Xu (0 GT errors) vs 148/186 nnenum, plus branched 6x50 Lean proof.
+5-seed 200-MLP BaB matches FSB solve power significantly faster (p=4.7e-6).
+Certifies full 2D control/barrier trees and C-checked 4D/6D boundary covers.

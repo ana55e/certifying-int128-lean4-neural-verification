@@ -1,0 +1,13 @@
+import CertVerifier.Basic
+import CertVerifier.Core
+import CertVerifier.Benchmarks.AcasXuCert.Proof2Branched_Model
+import CertVerifier.Benchmarks.AcasXuCert.Proof2Branched_R_Common
+set_option maxHeartbeats 0
+set_option maxRecDepth 100000
+namespace CertVerifier.Benchmarks.AcasXuCert.Proof2Branched
+open CertVerifier
+theorem hNeur_R_1_c9 :
+    checkNeuronList (pow2Int 24) (pow2Int 24) (pow2Int 16) (30 - 24) xLoR xHi
+      [lay_0, lay_1] [lB_R_0] [uB_R_0] (heurKaps (pow2Int 16) [lB_R_0] [uB_R_0])
+      45 50 ibpL_R_1_c9 ibpU_R_1_c9 lB_R_1_c9 uB_R_1_c9 = true := by decide
+end CertVerifier.Benchmarks.AcasXuCert.Proof2Branched

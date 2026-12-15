@@ -1,0 +1,692 @@
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage[section]{placeins}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\journal{Journal of Systems and Software}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcolumntype{L}[1]{>{\hsize=#1\hsize\RaggedRight\arraybackslash}X}
+\newcolumntype{C}[1]{>{\hsize=#1\hsize\Centering\arraybackslash}X}
+
+\DeclareRobustCommand{\us}{\_\allowbreak{}}
+\DeclareRobustCommand{\slsh}{/\allowbreak{}}
+\DeclareRobustCommand{\dotbrk}{.\allowbreak{}}
+
+\lstdefinelanguage{LeanFour}{
+  morekeywords={structure,def,theorem,by,let,have,exact,match,with,where,if,then,else,fun,open,import,namespace,end},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/}
+}
+\lstset{
+  language=LeanFour,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{blue!55!black},
+  commentstyle=\itshape\color{black!55},
+  frame=single,
+  rulecolor=\color{black!25},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  literate={->}{{$\to$}}2 {<=}{{$\le$}}2 {>=}{{$\ge$}}2 {!=}{{$\neq$}}2
+}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Separating Search from Trust: A Certifying Architecture for Sound Neural Network Verification with Exact Integer Checking and Lean~4 Certificates}
+
+\author[um6p]{Anas Hajbi\corref{cor1}}
+\cortext[cor1]{Corresponding author.}
+\ead{anas.hajbi@um6p.ma}
+
+\affiliation[um6p]{organization={College of Computing, Mohammed VI Polytechnic University (UM6P)}, city={Benguerir}, country={Morocco}}
+
+\begin{abstract}
+High-throughput neural network verifiers compute linear relaxations in IEEE-754 floating-point arithmetic, where finite-precision rounding, cancellation, flush-to-zero (FTZ) modes, and compiler FMA contractions threaten soundness or reproducibility. We present a three-stage certifying architecture grounded in the de Bruijn criterion: \textbf{Stage~1} runs untrusted floating-point heuristics ($\alpha,\beta$-CROWN, PGD, and LP duals) and discards all float bounds; \textbf{Stage~2} re-checks bounds in an overflow- and allocation-guarded 128-bit integer C kernel with Python fallback against an upward-rounded FP64 C baseline; and \textbf{Stage~3} machine-checks critical certificates in a standalone, zero-Mathlib Lean~\texttt{v4.36.0} kernel over unreduced rationals ($57$ audited theorems, standard axioms only). On constructive stress tests, both guarded kernels eliminate all $35/35$ false positives, whereas integer checking uniquely preserves zero bit drift across GCC optimization and FMA flags where directed rounding reaches $1.048\times 10^{-9}$ max drift or trips FTZ guards under \texttt{-ffast-math}. Across $186$ VNN-COMP ACAS~Xu instances ($5.0\,\mathrm{s}$ budget, $0$ ground-truth errors), CPU-matched integer checking solves $128/186$ ($87/139$ UNSAT, $41/47$ SAT)---surpassing directed rounding ($125/186$), achieving $86.5\%$ of proof-free \texttt{nnenum}'s solve count ($148/186$) with $8$ unique solves, and exporting two root plus one root-unprovable branched $6\times 50$ Lean proof. Across $200$ networks and five seeds, our BaB rule matches top-4 filtered smart branching while cutting solved-tree runtime by $33.1\%$ ($p = 4.67\times 10^{-6}$ overall), and our framework verifies full 2D nonlinear control/barrier domains in Lean~4 alongside C-checked 4D/6D covers with worst-margin Lean boundary refinement.
+\end{abstract}
+
+\begin{keyword}
+Certifying algorithms \sep Trusted computing base \sep Software verification \sep Neural network verification \sep Fixed-point arithmetic \sep Lean~4 theorem proving
+\end{keyword}
+
+\end{frontmatter}
+
+%% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Deploying piecewise-linear ReLU neural networks in airborne collision-avoidance systems such as ACAS~Xu~\cite{julian2016policy,julian2019deep,brix2023vnncomp} and closed-loop discrete-time controllers~\cite{ames2019control,chang2019neural,dai2021lyapunov,dawson2023safe} requires continuous-domain mathematical guarantees rather than finite-sample testing. Modern incomplete and Branch-and-Bound (BaB) verifiers compute linear relaxations ($\alpha$-CROWN, $\beta$-CROWN, DeepPoly, DeepZ) using floating-point matrix contractions~\cite{singh2018fast,singh2019abstract,zhang2018efficient,xu2020automatic,wang2021beta}. From a software-systems and trusted computing base (TCB) standpoint, relying on IEEE-754 floating-point evaluation in the final safety decision creates three distinct engineering vulnerabilities:
+
+\begin{enumerate}
+    \item \textbf{Floating-point rounding, catastrophic cancellation, and compiler-flag fragility.} Optimizing relaxation slopes $\alpha_{\ell,i} \in [0, 1]$ or Lagrangian multipliers $\beta_{\ell,i} \ge 0$ in IEEE-754 \texttt{BF16}, \texttt{FP16}, or \texttt{FP32} is mathematically harmless strictly as an \emph{untrusted search hint}. Accepting the resulting floating-point lower bound, however, is unsound: as shown by Jia and Rinard~\cite{jia2021exploiting} and Zombori et al.~\cite{zombori2021fooling}, finite precision and near-canceling affine sums can flip genuinely unsafe networks (\texttt{SAT}) into false-positive \texttt{UNSAT} verdicts. Even outward-rounded 64-bit floating-point arithmetic (\texttt{FP64}) depends on fragile compiler guarantees (\texttt{-frounding-math -fno-fast-math}), fused multiply-add (FMA) contraction policies, and CPU flush-to-zero (FTZ/DAZ) settings.
+
+    \item \textbf{Variation cancellation failure in closed-loop discrete-time control.} For discrete-time dynamics $x^{+} = P(x, u_\theta(x))$ over a small step $\Delta t$, one-step Lyapunov change $|V_\psi(x^{+}) - V_\psi(x)|$ is tiny relative to the variation of $V_\psi$ across a grid cell $B$. Evaluating bounds on $V_\psi(P(B, u_\theta(B)))$ and $V_\psi(B)$ separately destroys first-order state dependence and fails across nearly all non-equilibrium outer cells.
+
+    \item \textbf{Standalone proof checking without heavyweight dependencies.} Drawing on proof-carrying code~\cite{necula1997proof}, certifying algorithms~\cite{mcconnell2011certifying}, and proof-producing neural verifiers~\cite{katz2019marabou,isac2022proof,desmartin2025imandra,brucker2023isabelle,daggitt2024vehicle}, machine-checking certificates inside a standalone kernel cleanly isolates heuristic search from verification soundness. Building standalone proof witnesses for full-domain $6\times 50$ ONNX networks and nonlinear plant traces inside Lean~4~\cite{moura2021lean4} without relying on Mathlib or unverified kernel reflection (\texttt{native\us{}decide}) requires structural proof sharding and compositional linear envelopes.
+\end{enumerate}
+
+We address all three challenges through a three-stage certifying pipeline (Fig.~\ref{fig:fig0}): \textbf{Stage~1} runs untrusted heuristic search (CPU/GPU $\alpha,\beta$-CROWN, projected gradient descent falsification, and HiGHS linear programming duals) and discards all float bounds; \textbf{Stage~2} independently recomputes all layerwise intervals and lower bounds inside an overflow- and allocation-guarded C 128-bit signed integer kernel with arbitrary-precision Python fallback, compared directly against a single-mode upward-rounded \texttt{FE\us{}UPWARD} FP64 C baseline; and \textbf{Stage~3} machine-checks critical certificates inside a standalone, zero-Mathlib Lean~\texttt{v4.36.0} proof kernel audited externally via \texttt{\#print axioms}. We intentionally target compact feedforward ReLU MLPs ($10^2$--$10^3$ neurons) representative of embedded avionics lookup controllers (ACAS~Xu) and closed-loop discrete-time feedback laws, where CPU-resident checking avoids GPU kernel-launch overhead (confirmed empirically in Section~\ref{sec:eval}) and exact certificates remain within reach of standalone theorem proving.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Figure_1.pdf}
+    \caption{Three-stage certifying verification architecture adhering to the de~Bruijn criterion. \textbf{Stage~1} computes untrusted heuristic hints ($\alpha$, $\beta$, splits, primal points $x^*$) via PyTorch CROWN, PGD, and HiGHS LP\@. Across the certifying boundary, \textbf{Stage~2} discards Stage-1 bounds and recomputes all intervals independently in guarded C \texttt{\us{}\us{}int128} (dispatching cleanly to Python \texttt{BigInt} on \texttt{RC\us{}OVERFLOW} and raising \texttt{MemoryError} on \texttt{RC\us{}OOM}), benchmarked against single-mode \texttt{FE\us{}UPWARD} FP64. \textbf{Stage~3} machine-checks rational \texttt{Frac} proofs inside Lean~\texttt{v4.36.0} ($606$ build jobs, $57$ distinct audited theorems, $0$ \texttt{sorryAx}, $0$ \texttt{native\us{}decide}), while accounting explicitly for front-end, GMP \texttt{Nat}, continuous-time bridge, and 4D/6D C-outer-tree TCB boundaries.}
+    \label{fig:fig0}
+\end{figure}
+
+\subsection{Summary of Contributions}
+
+\begin{enumerate}
+    \item \textbf{Certifying Architecture \& Standalone Zero-Mathlib Lean~4 Kernel:} A dependency-free Lean~\texttt{v4.36.0} proof kernel ($606$ Lake build jobs, $57$ distinct audited theorems across $60$ \texttt{\#print axioms} checks strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, $0$ \texttt{sorryAx}, $0$ \texttt{native\us{}decide}) formalizing unreduced rationals (\texttt{Frac}), backward CROWN/ONNX soundness, binary input-box splitting, branch-and-bound split trees, rational register plant traces, constructive trigonometric remainder oracle inhabitation, ROA/safe-set non-emptiness witnesses, and sibling-covering boundary subtrees.
+
+    \item \textbf{Cross-Compiler Determinism, TCB Hardening, ACAS~Xu Parity \& Branched Lean Proofs:} Guarded C \texttt{\us{}\us{}int128} eliminates all $35/35$ constructive floating-point false positives, passes $10{,}000$ randomized C-vs.-Python differential fuzz cases $+$ $200$ forced overflow fallback tests ($0$ mismatches) alongside a $185$-box independent \texttt{Fraction} $\varepsilon_{\mathrm{ONNX}}$ cross-check ($0$ underestimates), and preserves \textbf{zero bit drift} across GCC optimization and FMA flags (\texttt{-O0/-O2/-O3/-mfma}), whereas \texttt{FE\us{}UPWARD} FP64 reaches $1.048\times 10^{-9}$ max drift and triggers FTZ/DAZ guards across $41/41$ cases under \texttt{-O3 -ffast-math}. Across $186$ VNN-COMP ACAS~Xu instances ($5.0\,\mathrm{s}$ budget, analytic $\varepsilon_{\mathrm{ONNX}}$ subtracted, $0$ errors against $139$ UNSAT $+$ $47$ SAT consensus labels), CPU-matched integer checking solves $128/186$ ($87/139$ UNSAT, $41/47$ SAT exact-rational witnesses, $2.0900\,\mathrm{s}$ mean)---surpassing CPU \texttt{FE\us{}UPWARD} ($125/186$) and GPU-paired integer checking ($123/186$) while achieving $86.5\%$ of proof-free single-process \texttt{nnenum}'s solve count ($148/186$) with \textbf{$8$ instances solved uniquely by our integer solver}---plus \textbf{two root-level and one root-unprovable branched $6\times 50$ Lean~4 proof} via 5-neuron sharding.
+
+    \item \textbf{Multi-Seed Primal-Gap BaB Analysis \& Exact-SMT Microbenchmark:} Across five disjoint seeds ($200$ borderline ReLU MLPs), split-masked dual-corner scoring achieves exact solve-count parity with top-4 0-step Filtered Smart Branching (\texttt{fsb}: $144/200$ vs.\ $144/200$; PAR-1 nodes $64.23$ vs.\ $64.39$, Wilcoxon $p = 0.525$; PAR-2 $114.64$ vs.\ $114.80$) while \textbf{cutting solved-tree runtime by $33.1\%$} ($80.124\,\mathrm{s}$ vs.\ $119.736\,\mathrm{s}$; $418.046\,\mathrm{s}$ vs.\ $459.211\,\mathrm{s}$ overall, Wilcoxon $p = 4.67\times 10^{-6}$, rank-biserial $0.373$) without LP calls during branching, and exports a $6$-leaf Lean proof tree ($6.78\,\mathrm{s}$). In a checking-overhead microbenchmark across $25$ pre-certified and root-UNSAT queries ($0$ disagreements), Stage-2 checking completes in $0.240$--$0.323\,\mathrm{ms}$ on control leaves and $58.545\,\mathrm{ms}$ CPU-parity on ACAS~Xu alongside complete rational \texttt{Z3~5.4.1} search.
+
+    \item \textbf{End-to-End 2D Nonlinear Control/Barrier Proofs \& 4D/6D C Scalability Stress Tests:} Machine-checks \textbf{three full bounded 2D nonlinear neural control and autonomous barrier domains end-to-end in zero-Mathlib Lean~4}---2D Pendulum ($326$ C cells; full $320$-leaf outer Lean tree), 2D Dubins Path-Tracking ($283$ C cells; full $263$-leaf outer Lean tree), and an autonomous 2D Hopf neural barrier ($1{,}105$ C cells; full $306$ Safe $+$ $371$ Obs Lean leaves), complete with constructive \texttt{taylorTrigOracle} inhabitation and non-emptiness witnesses absent from prior ITP verifiers in Table~\ref{tab:related_work}---and scales C integer checking ($100.00\%$ volume, $0$ fallbacks) to stress tests on 4D CartPole ($30{,}749$ C cells; local Lean equilibrium tree $0.39\%$ volume $+$ $16$ lowest-margin boundary subtrees) and compact 6D analytical PVTOL ($9{,}479$ C cells; local Lean equilibrium tree $0.024\%$ volume $+$ $16$ lowest-margin boundary subtrees).
+\end{enumerate}
+
+\noindent The remainder of this article expands exact fixed-point theory, algorithms, and proof sketches (Section~\ref{sec:theory}), software architecture, Stage-2 vs.\ Stage-3 soundness, Lean listings, and artifact layout (Section~\ref{sec:tcb}), empirical evaluation across five research questions \textbf{RQ1}--\textbf{RQ5} (Section~\ref{sec:eval}), and threats to validity alongside actionable engineering guidelines (Section~\ref{sec:threats}).
+
+%% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Bound Propagation, Triangle LP, and Branch-and-Bound}
+Convex linear and zonotope propagation frameworks (DeepZ~\cite{singh2018fast}, DeepPoly~\cite{singh2019abstract}, CROWN~\cite{zhang2018efficient}, \texttt{auto\us{}LiRPA}~\cite{xu2020automatic}) form the backbone of modern neural verifiers, extended with triangle LP relaxations (Planet~\cite{ehlers2017formal}, HiGHS~\cite{huangfu2018parallelizing}), Lagrangian decomposition, $\beta$-CROWN, and cutting planes (GCP-CROWN)~\cite{bunel2020branch,depalma2021improved,wang2021beta,zhang2022general}, alongside star-set reachability (\texttt{nnenum}~\cite{bak2021nnenum}) and MILP encodings~\cite{tjeng2019evaluating} across VNN-COMP and ACAS~Xu~\cite{julian2016policy,julian2019deep,brix2023vnncomp}. We retain Stage-1 $\alpha,\beta$-CROWN and HiGHS strictly as untrusted proposal engines and analyze zero-LP primal-gap branching over five seeds.
+
+\paragraph{Numerical Soundness, Certifying Algorithms, and Proof Checkers}
+Jia and Rinard~\cite{jia2021exploiting} and Zombori et al.~\cite{zombori2021fooling} proved that IEEE-754 floating-point bound propagation and complete verifiers can be exploited to certify unsafe networks (\texttt{SAT} flipping to false \texttt{UNSAT}), motivating exact rational/integer checking alongside quantized-network verification~\cite{henzinger2021scalable}. Alternatively, outward-rounded interval/CROWN kernels using IEEE-754 \texttt{fesetround} (\texttt{INTLAB}~\cite{rump1999intlab}, DeepZ~\cite{singh2018fast}) provide sound \texttt{FP64} bounds when compiled under strict rounding-mode flags. Drawing on proof-carrying code~\cite{necula1997proof} and certifying algorithms~\cite{mcconnell2011certifying}, interactive and SMT proof-producing systems span Reluplex/Marabou~2.0~\cite{katz2017reluplex,katz2019marabou,isac2022proof,wu2024marabou}, Z3~\cite{moura2008z3}, Isabelle/HOL~\cite{brucker2023isabelle}, Vehicle~\cite{daggitt2024vehicle}, and Imandra~\cite{desmartin2025imandra}. We combine bit-deterministic C integer checking with standalone zero-Mathlib Lean~4~\cite{moura2021lean4} certificate export across both $6\times 50$ ONNX networks and nonlinear control programs.
+
+\paragraph{Neural Lyapunov, Hybrid Reachability, and Barrier Control}
+Reachability tools such as Verisig~\cite{ivanov2019verisig} and SMT/MILP/BaB neural Lyapunov and CBF pipelines~\cite{ames2019control,chang2019neural,dai2021lyapunov,dawson2023safe,wu2023neural,yang2024lyapunov} verify closed-loop stability. Notably, Yang et al.~\cite{yang2024lyapunov} also propagate coupled $\alpha,\beta$-CROWN linear envelopes across discrete-time steps; our contribution realizes this composition in exact integer arithmetic paired with rational \texttt{PlantProgram} and \texttt{CellSubtree} witnesses in Lean~4. Table~\ref{tab:related_work} positions our architecture explicitly against representative neural verifiers and proof-producing frameworks across six systems criteria.
+
+\begin{table}[htbp]
+\centering
+\caption{Architectural comparison against representative neural verifiers and proof checkers.}
+\label{tab:related_work}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} L{1.35} L{0.95} C{0.85} C{1.05} C{0.95} L{0.90} L{0.95} @{}}
+\toprule
+\textbf{System / Baseline} & \textbf{Checking Arith.} & \textbf{FMA Determ.} & \textbf{Lean/ITP Kernel} & \textbf{Ctrl/CBF Env.} & \textbf{Quant.\ Gap} & \textbf{Artifact Scope} \\
+\midrule
+Outward-\allowbreak{}FP64 / INTLAB~\cite{rump1999intlab,singh2018fast} & \texttt{FP64 FE\us{}UPWARD} & No (FMA/FTZ) & No & Uncoupled & Model float & Interval libs \\
+\texttt{nnenum}~\cite{bak2021nnenum} & Float star $+$ GLPK & No & No & No & None & VNN-COMP star tool \\
+Marabou~2.0 / Isac et al.~\cite{isac2022proof,wu2024marabou} & Float simplex $+$ Farkas & Solver float & Own checker & No & None & LP\slsh{}ReLU proof tree \\
+Vehicle~\cite{daggitt2024vehicle} / Isabelle~\cite{brucker2023isabelle} & Rational / ITP & Yes (ITP) & Agda/Isabelle & No & Model export & Small net proofs \\
+Imandra~\cite{desmartin2025imandra} & Arbitrary-prec.\ $\mathbb{Q}$ & Yes & Imandra IDL & No & Exact $\mathbb{Q}$ & Complete SMT\slsh{}ITP \\
+\textbf{This work (Stages 1--3)} & \textbf{C \texttt{\us{}\us{}int128} $\to$ BigInt} & \textbf{Yes (0 drift)} & \textbf{Lean~4 (no Mathlib)} & \textbf{Coupled 2D/4D/6D} & \textbf{Analytic $\varepsilon_{\mathrm{ONNX}}$} & \textbf{ONNX + Control} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%% ============================================================================
+\section{Exact Dyadic Integer Verification and Coupled Control Theory}
+\label{sec:theory}
+
+\subsection{Unreduced Rationals (\texttt{Frac}) and Directed Fixed-Point Rounding}
+
+Inside \texttt{Basic.lean}, rational numbers use an unreduced pair
+\begin{equation}
+\texttt{Frac} := \{ \texttt{num} : \mathbb{Z},\; \texttt{den} : \mathbb{Z},\; \texttt{den\us{}pos} : 0 < \texttt{den} \},
+\end{equation}
+storing signed-integer numerator and strictly positive integer denominator, avoiding canonical GCD reduction inside large \texttt{by decide} proof terms, paired with verified order and ring equivalence lemmas (\texttt{Frac.eqv}). Weights, inputs, relaxation slopes, target output vectors, and working accumulators use dyadic scales $D_w = 2^{B_w}$, $D_x = 2^{B_x}$, $D_\lambda = 2^{B_\lambda}$, $D_a = 2^{B_a}$, and $D_{\mathrm{work}} = 2^{B_{\mathrm{work}}}$ with $B_{\mathrm{work}} \ge \max(B_x, B_w)$. Exact floor division toward $-\infty$ for divisor $d > 0$ is defined by $\mathrm{floorDiv}(a, d) := \lfloor a / d \rfloor$, with $\mathrm{ceilDiv}(a, d) := -\mathrm{floorDiv}(-a, d)$.
+
+At an unstable ReLU neuron $z \in [l, u]$ ($l < 0 < u$), given an untrusted slope $\alpha \in [0, 1]$ quantized onto $D_\lambda = 2^{B_\lambda}$ as $\kappa / D_\lambda \in [0, 1]$ ($\kappa \in \{0, \dots, D_\lambda\}$, while $D_a = 2^{B_a}$ scales the target output vector $c / D_a$), Stage~2 enforces two inequalities formalized in \texttt{Core.lean}:
+\begin{equation}
+\mathrm{ReLU}(z) \ge \frac{\kappa}{D_\lambda} z \qquad \bigl(\texttt{lemma\us{}lower\us{}slope\us{}sound}\bigr),
+\end{equation}
+\begin{equation}
+\mathrm{ReLU}(z) \le \frac{u}{u - l}(z - l) \qquad \bigl(\texttt{lemma1\us{}upper\us{}chord\us{}sound}\bigr).
+\end{equation}
+Stage~2 \emph{never consumes Stage-1 intervals}: Algorithm~\ref{alg:stage2_backward} recomputes every layerwise pre-activation interval independently from valid root boxes $(x_{\mathrm{lo}}, x_{\mathrm{hi}})$ (precondition $x_{\mathrm{lo}} \le x_{\mathrm{hi}}$) and absorbs affine truncation remainders conservatively. When split clamping yields $u < l$, \texttt{RC\us{}INFEASIBLE} marks the branch empty and vacuously satisfied inside BaB.
+
+\begin{algorithm}[htbp]
+\DontPrintSemicolon
+\caption{Stage-2 Exact Integer CROWN / $\beta$-CROWN Backward Pass}
+\label{alg:stage2_backward}
+\KwIn{Quantized weights/biases $(W_\ell, b_\ell)_{\ell=0}^{L-1}$, box $(x_{\mathrm{lo}}, x_{\mathrm{hi}}) \in \mathbb{Z}^{2d_0}$, target $c \in \mathbb{Z}^{d_L}$, hints $(\kappa, \beta)$, split mask $s \in \{-1, 0, 1\}$, bit-widths $(B_w, B_x, B_{\mathrm{work}}, B_a, B_\lambda)$}
+\KwOut{Certified scalar lower bound $\mathrm{lb}_{\mathrm{int}}$, linear form $(A_0, d_{\mathrm{int}})$, or status $\in \{\texttt{RC\us{}INFEASIBLE}, \texttt{RC\us{}OVERFLOW}\}$}
+\If{$\max(B_w, B_a, B_\lambda, B_{\mathrm{work}}) \ge 62$ or overflow in shift $2^{B_{\mathrm{work}} - B_x}(x_{\mathrm{lo}}, x_{\mathrm{hi}})$}{\Return \texttt{RC\us{}OVERFLOW} \tcp*{Dispatches transparently to Python BigInt fallback}}
+Forward IBP on $[x_{\mathrm{lo},B}, x_{\mathrm{hi},B}]$ clamping active ($s_{\ell,i}=1 \Rightarrow l \leftarrow \max(l,0)$) and inactive ($s_{\ell,i}=0 \Rightarrow u \leftarrow \min(u,0)$) splits\;
+\lIf{any hidden $u_{\ell,i} < l_{\ell,i}$}{\Return \texttt{RC\us{}INFEASIBLE}}
+Initialize $A \leftarrow D_a \cdot c$, $d_{\mathrm{int}} \leftarrow 0$, $B_{\mathrm{shift}} \leftarrow B_{\mathrm{work}} - B_w$\;
+\For{$\ell = L-1$ \KwTo $0$}{
+    $d_{\mathrm{int}} \leftarrow d_{\mathrm{int}} + 2^{B_{\mathrm{shift}}} \sum_i A_i b_{\ell,i}$ \tcp*{Exact bias accumulation}
+    \For{$j = 1$ \KwTo $d_\ell$}{
+        $S_j \leftarrow \sum_i A_i W_{\ell, i, j}$; \quad $a_j \leftarrow \mathrm{floorDiv}(S_j, D_w)$; \quad $r_j \leftarrow S_j - a_j D_w$\;
+        \lIf{$r_j \neq 0$}{$d_{\mathrm{int}} \leftarrow d_{\mathrm{int}} + \mathrm{floorDiv}(r_j \cdot h^{\mathrm{prev}}_{\mathrm{lo},j}, D_w)$}
+        $A^{\mathrm{aff}}_j \leftarrow a_j$ \tcp*{Remainder $r_j \ge 0$ absorbed using prev-layer lower bound}
+    }
+    $A \leftarrow A^{\mathrm{aff}}$\;
+    \If{$\ell > 0$}{
+        \For{$i = 1$ \KwTo $d_\ell$}{
+            Inspect $(l_i, u_i, s_{\ell-1,i}, \beta_i)$ and enforce $\beta_i \leftarrow \max(0, \beta_i)$\;
+            \uIf{$s_{\ell-1,i} = 1$}{$A^{\mathrm{pre}}_i \leftarrow A_i - \beta_i$}
+            \uElseIf{$s_{\ell-1,i} = 0$}{$A^{\mathrm{pre}}_i \leftarrow \beta_i$}
+            \uElseIf{$l_i \ge 0$ \textbf{or} $u_i \le 0$}{$A^{\mathrm{pre}}_i \leftarrow A_i$ if $l_i \ge 0$ else $0$}
+            \uElseIf{$A_i > 0$}{
+                $\kappa_i \leftarrow \mathrm{clamp}(\kappa_i, 0, D_\lambda)$; \quad $p \leftarrow A_i \kappa_i$; \quad $\tilde{a} \leftarrow \mathrm{floorDiv}(p, D_\lambda)$; \quad $\mathrm{rem} \leftarrow p - \tilde{a} D_\lambda$\;
+                $A^{\mathrm{pre}}_i \leftarrow \tilde{a}$; \quad $d_{\mathrm{int}} \leftarrow d_{\mathrm{int}} + \mathrm{floorDiv}(\mathrm{rem} \cdot l_i, D_\lambda)$\;
+            }
+            \Else(\tcp*{$A_i < 0$: zero-remainder endpoint-convex upper chord}){
+                $\kappa^{\mathrm{ch}}_i \leftarrow \mathrm{clamp}(\mathrm{floorDiv}(u_i D_\lambda, u_i - l_i), 0, D_\lambda)$\;
+                $q \leftarrow \mathrm{floorDiv}((-A_i) \kappa^{\mathrm{ch}}_i, D_\lambda)$\;
+                $A^{\mathrm{pre}}_i \leftarrow -q$; \quad $d_{\mathrm{int}} \leftarrow d_{\mathrm{int}} - \max(-q \cdot l_i,\; (-A_i - q) \cdot u_i)$\;
+            }
+        }
+        $A \leftarrow A^{\mathrm{pre}}$\;
+    }
+}
+$\mathrm{lb}_{\mathrm{int}} \leftarrow d_{\mathrm{int}} + \sum_{j=1}^{d_0} \bigl(A_j \cdot \mathbf{1}_{A_j \ge 0} x_{\mathrm{lo},B,j} + A_j \cdot \mathbf{1}_{A_j < 0} x_{\mathrm{hi},B,j}\bigr)$\;
+\Return $(\mathrm{lb}_{\mathrm{int}}, A, d_{\mathrm{int}})$ (or \texttt{RC\us{}OVERFLOW} on any checked 128-bit overflow)\;
+\end{algorithm}
+
+\subsection{Core Soundness Theorems and Proof Sketches (Theorems~1--3)}
+
+\begin{theorem}[Backward Linear Bound \& Box Verification --- \texttt{theorem\us{}linear\us{}lb\us{}sound}, \texttt{theorem\us{}box\us{}cert\us{}sound}]
+Let $f_{\mathbb{Q}}$ be a \texttt{DyadicMLP} evaluated on any rational input vector $x : \texttt{List Frac}$ satisfying box containment $\texttt{inBoxList}(x, x_{\mathrm{lo}}, x_{\mathrm{hi}}, 2^{B_{\mathrm{work}}})$ for closed rational domain $B = \prod_{j=1}^{d_0} [x_{\mathrm{lo},j}/2^{B_{\mathrm{work}}},\, x_{\mathrm{hi},j}/2^{B_{\mathrm{work}}}]$. If \texttt{checkAllPreactAux} validates layerwise pre-activation intervals and \texttt{checkLinearLBCert} validates backward affine integers $(A_{\mathrm{lo}}, d_{\mathrm{lo}})$ for $c^{\top} f_{\mathbb{Q}}(x)$ scaled by $D_{\mathrm{tot}} = 2^{B_a + B_{\mathrm{work}}}$, then inside Lean~4,
+\begin{equation}
+\label{eq:thm1_bound}
+c^{\top} f_{\mathbb{Q}}(x) \ge \frac{A_{\mathrm{lo}}^{\top} x + d_{\mathrm{lo}} / 2^{B_{\mathrm{work}}}}{2^{B_a}} \ge \frac{\mathrm{lb}_{\mathrm{int}}}{2^{B_a + B_{\mathrm{work}}}},
+\end{equation}
+using signed integer dot product against the scaled rational box corners so that strict integer positivity ($\mathrm{lb}_{\mathrm{int}} + \mathrm{rhsFloor} > 0$) proves $c^{\top} f_{\mathbb{Q}}(x) + \mathrm{rhsFloor} / 2^{B_a + B_{\mathrm{work}}} > 0$ over all dyadic-box rational vectors $x$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By forward induction over hidden layers using \texttt{checkAllPreactAux\us{}sound}, every true rational hidden pre-activation $z_\ell(x)$ lies inside the validated integer interval $[l_\ell, u_\ell]$ (either directly from tight IBP or progressively tightened backward bounds). Backward induction (\texttt{backwardOnFwd\us{}sound}) then maintains the scaled invariant $A_\ell \cdot \sigma(z_{\ell-1}) + d_\ell \le D_a (c^\top f_{\mathbb{Q}}(x))$: for each coordinate with $A_i > 0$, lower-slope soundness combined with remainder $r \ge 0$ and $z_i \ge l_i$ yields $(\tilde{a} + r/D_\lambda) z_i \ge \tilde{a} z_i + \lfloor r l_i / D_\lambda \rfloor$; for $A_i < 0$, convexity of $\phi(z) = (-q) z - A_i \mathrm{ReLU}(z)$ ($= (-q)z + |A_i|\mathrm{ReLU}(z)$) on $[l_i, u_i]$ achieves its maximum at the endpoints $l_i$ or $u_i$ because $(-A_i - q) \ge 0$ implies slope $-q$ below $0$ (since $q \ge 0$) and $(-A_i - q) \ge 0$ above $0$ (\texttt{lemma1\us{}upper\us{}chord\us{}sound}). Finally, \texttt{evalLinearMinOnBox\us{}sound} minimizes $A_{\mathrm{lo}}^\top x$ corner-wise over $B$ and aligns all denominators explicitly via $2^{B_a + B_{\mathrm{work}}} = 2^{B_a} \cdot 2^{B_{\mathrm{work}}}$.
+\end{proof}
+
+\begin{lemma}[Continuous $\mathbb{R}^d$ Extension Outside Lean]
+Let $f_{\mathbb{Q}} : \mathbb{R}^d \to \mathbb{R}^m$ be the continuous piecewise-linear realization of a \texttt{DyadicMLP} over a closed rational box $B = \prod_{j=1}^d [l_j, u_j] \subset \mathbb{R}^d$ ($l_j, u_j \in \mathbb{Q}$, $l_j \le u_j$). If $\mathrm{lb}_{\mathrm{int}} + \mathrm{rhsFloor} \ge 1$ holds in Theorem~1 (giving margin $\delta := (\mathrm{lb}_{\mathrm{int}} + \mathrm{rhsFloor}) / 2^{B_a + B_{\mathrm{work}}} > 0$), so $c^\top f_{\mathbb{Q}}(q) + r_{\mathbb{Q}} \ge \delta > 0$ for all rational points $q \in B \cap \mathbb{Q}^d$ (with $r_{\mathbb{Q}} := \mathrm{rhsFloor}/2^{B_a + B_{\mathrm{work}}}$), then $c^\top f_{\mathbb{Q}}(x) + r_{\mathbb{Q}} \ge \delta > 0$ holds for every real vector $x \in B \subset \mathbb{R}^d$.
+\end{lemma}
+
+\begin{proof}
+Since each coordinate interval $[l_j, u_j]$ is closed with rational endpoints and $\mathbb{Q}$ is dense in $\mathbb{R}$, the product $B \cap \mathbb{Q}^d$ is dense in $B$ under the Euclidean metric: for any $x \in B$, there exists a sequence $(q_n)_{n \ge 1} \subset B \cap \mathbb{Q}^d$ converging to $x$. Because affine layers and componentwise $\mathrm{ReLU}(\cdot) = \max(0, \cdot)$ are continuous everywhere on $\mathbb{R}^d$, $g(y) := c^\top f_{\mathbb{Q}}(y) + r_{\mathbb{Q}}$ is continuous on $B$. By Theorem~1, $g(q_n) \ge \delta$ for every $n$; passing to the limit preserves the closed inequality $g(x) = \lim_{n\to\infty} g(q_n) \ge \delta > 0$. This density step sits in the external mathematical TCB alongside Taylor remainders (Section~\ref{sec:tcb}).
+\end{proof}
+
+\begin{theorem}[Perturbation Transfer \& Input-Split Composition --- \texttt{theorem\us{}perturbed\us{}mlp\us{}sound}, \texttt{theorem\us{}input\us{}split\us{}perturbed\us{}sound}]
+Let $f_{\mathrm{Orig}}$ be any function satisfying the one-sided pointwise scalar hypothesis \texttt{hPert} relative to $f_{\mathbb{Q}}$, bounded by global slack $\varepsilon_{\mathrm{ONNX}} / 2^{B_a+B_{\mathrm{work}}} \ge 0$ such that $c^{\top} f_{\mathrm{Orig}}(x) + \varepsilon_{\mathrm{ONNX}}/2^{B_a+B_{\mathrm{work}}} \ge c^{\top} f_{\mathbb{Q}}(x)$ for all rational $x$ in $B$.
+\begin{enumerate}
+    \item[(a)] \textbf{Root transfer:} Whenever Theorem~1 proves $\mathrm{lb}_{\mathrm{int}} + \mathrm{rhsFloor} - \varepsilon_{\mathrm{ONNX}} > 0$ on $B$, $c^{\top} f_{\mathrm{Orig}}(x) + \mathrm{rhsFloor}/2^{B_a+B_{\mathrm{work}}} > 0$ holds over all rational $x$ in $B$.
+    \item[(b)] \textbf{Binary input-box splitting:} If $B$ is partitioned at coordinate $\mathrm{dim}$ and dyadic point $\mathrm{mid}$ into left child $[x_{\mathrm{lo}}, \mathrm{replace}(x_{\mathrm{hi}}, \mathrm{dim}, \mathrm{mid})]$ and right child $[\mathrm{replace}(x_{\mathrm{lo}}, \mathrm{dim}, \mathrm{mid}), x_{\mathrm{hi}}]$ sharing $(B_{\mathrm{work}}, B_a)$ and global slack $\varepsilon_{\mathrm{ONNX}}$, verifying both child certificates implies $c^{\top} f_{\mathrm{Orig}}(x) + \mathrm{rhsFloor}/2^{B_a+B_{\mathrm{work}}} > 0$ over all rational $x$ in $B$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Part~(a) adds Theorem~1's bound $c^\top f_{\mathbb{Q}}(x) + (\mathrm{rhsFloor} - \varepsilon_{\mathrm{ONNX}}) D_{\mathrm{tot}}^{-1} > 0$ to the non-negative rearrangement $\varepsilon_{\mathrm{ONNX}} D_{\mathrm{tot}}^{-1} + c^\top(f_{\mathrm{Orig}}(x) - f_{\mathbb{Q}}(x)) \ge 0$ and cancels $\varepsilon_{\mathrm{ONNX}}$ using dyadic fraction equivalence lemmas. Part~(b) (\texttt{inBoxList\us{}split\us{}dim}) proceeds by induction on $(x, x_{\mathrm{lo}}, x_{\mathrm{hi}}, \mathrm{dim})$: at $\mathrm{dim}=0$, totality of integer comparison on rational cross-multiplied fractions forces $x_0 \le \mathrm{mid}/D$ or $\mathrm{mid}/D \le x_0$, dispatching $x$ to Part~(a) on the left or right child.
+\end{proof}
+
+\begin{theorem}[Split Branch-and-Bound Tree Soundness --- \texttt{theorem\us{}split\us{}bab\us{}tree\us{}sound}]
+Let a \texttt{SplitBaBTree} split intermediate ReLU neurons into $z_{\ell,i} \ge 0$ and $z_{\ell,i} \le 0$. If every leaf either satisfies \texttt{SplitBoxCert} under clamped split bounds or exhibits an empty clamped integer IBP interval ($u_{\ell,i} < l_{\ell,i}$ at a hidden neuron), structural induction proves target positivity across all rational inputs $x$ in $B$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By induction on the \texttt{SplitBaBTree} nodes maintaining the invariant $\texttt{inSplitRegion}(x)$: at an internal neuron split $(\ell, i)$, totality of \texttt{Frac} order places every rational $x$ in $B$ into $z_{\ell,i}(x) \ge 0$ or $z_{\ell,i}(x) \le 0$. At an infeasible leaf, \texttt{inSplitRegion} forces $z_{\ell,i}(x)$ into $[l_{\ell,i}, u_{\ell,i}]$ with $u_{\ell,i} < l_{\ell,i}$, deriving falsehood; at a certified leaf, positive Lagrange multipliers $\beta_i \ge 0$ contribute non-positive terms ($-\beta_i z_{\ell,i}(x) \le 0$ on active splits where $z_{\ell,i}(x) \ge 0$, and $+\beta_i z_{\ell,i}(x) \le 0$ on inactive splits where $z_{\ell,i}(x) \le 0$), validly under-approximating the lower bound.
+\end{proof}
+
+\subsection{Coupled Linear-Form Control \& Barrier Composition (Theorem~4)}
+
+For discrete-time dynamics $x^{+} = P(x, u_\theta(x))$ on cell $B$, \texttt{Lyapunov.lean} encodes plant equations as a register \texttt{PlantProgram} (affine combinations, bilinear products, positive-denominator reciprocals, and degree-5 odd \texttt{taylorSinFn} / degree-4 even \texttt{taylorCosFn} polynomials under an explicit \texttt{TrigOracle}, proven inhabited via \texttt{trigOracle\us{}nonempty}):
+\begin{enumerate}
+    \item \texttt{TraceStep} checking (\texttt{theorem\us{}dyn\us{}trace\us{}sound}) with affine controller enclosure $u_\theta(x) \in [A_u x + b_{u,\mathrm{lo}}, A_u x + b_{u,\mathrm{hi}}]$ bounds $x^{+} \in A_f x + b_f + [-e_f, e_f]$ ($e_f \ge 0$).
+    \item Composing an upper linear envelope $V_{\mathrm{ub}}(y) \le A_V^{+} y + b_V^{+}$ on the post-image box with a lower linear envelope $V_{\mathrm{lb}}(x) \ge A_V^{-} x + b_V^{-}$ on $B$ cancels shared spatial slope directly and bounds the worst-case elementwise error magnitude via $|A_V^{+}|^{\top} e_f = \sum_{k} |A_{V,k}^{+}| e_{f,k}$:
+    \begin{equation}
+    \label{eq:coupled_drift}
+    V(x^{+}) - V(x) \le \bigl((A_V^{+})^{\top} A_f - (A_V^{-})^{\top}\bigr) x + (A_V^{+})^{\top} b_f + b_V^{+} - b_V^{-} + |A_V^{+}|^{\top} e_f.
+    \end{equation}
+\end{enumerate}
+
+\begin{theorem}[One-Step Invariance, Barrier Covers, and \texttt{CellSubtree} Refinement]
+Under \texttt{theorem\us{}verified\us{}coupled\us{}cell\us{}sound}, \texttt{theorem\us{}roa\us{}forward\us{}invariant}, \texttt{theorem\us{}cbf\us{}cover\us{}sound}, and \texttt{theorem\us{}cell\us{}subtree\us{}sound}:
+(a)~a complete \texttt{VerifiedDyadicTree} over rational states in domain $D$ whose leaves verify \texttt{outROA} ($V_{\mathrm{lb}}(x) > \rho$), \texttt{coupledCell} ($V(x^{+}) \le V(x)$ with non-negative margin and $x^{+} \in D$), or equilibrium closure (proving one-step containment $V(x^{+}) \le \rho$ or self-invariance) proves one-step ROA forward invariance;
+(b)~paired partitions (\texttt{DyadicCBFTree}, \texttt{DyadicObsTree}) prove one-step barrier invariance $h(x^{+}) \ge (1-\alpha)h(x)$ on safe states and $h(x) < 0$ inside obstacle interiors (autonomous when \texttt{optCtrl = none}); and
+(c)~any sibling-covering \texttt{CellSubtree} whose leaves verify covers its parent cell by binary induction.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Soundness of each step inside \texttt{PlantProgram} implies $x^{+} - (A_f x + b_f) \in [-e_f, e_f]$, so multiplying componentwise by $A_V^{+}$ cannot exceed $\sum_k |A_{V,k}^{+}| e_{f,k}$ regardless of coefficient sign (\texttt{dotIntFrac\_abs\_bound}). Combining the upper CROWN bound on $V(x^{+})$ with the lower CROWN bound on $V(x)$ cancels first-order terms in Eq.~\eqref{eq:coupled_drift}; box-corner minimization over $B$ plus outward-domain checks yield forward invariance, and structural induction on binary kd-splits establishes tree completeness for both full domains and \texttt{CellSubtree}s. (Finite-time entry into the equilibrium box is not claimed in Lean without a strict uniform decrease margin $\delta > 0$.)
+\end{proof}
+
+\subsection{Sensitivity-Weighted Primal ReLU Gap Branching and Control Bisection}
+
+During ReLU BaB, each unstable hidden neuron $(\ell, i)$ with split-clamped pre-activation $[l_{\ell,i}, u_{\ell,i}]$ ($l_{\ell,i} < 0 < u_{\ell,i}$) carries a backward linear sensitivity coefficient $\mathrm{sens}_{\ell,i} := ((A^{\mathrm{back}}_{\ell+1}) W_\ell)_i$, computed recursively from the output backward pass (clamping active splits to $1$, inactive splits to $0$, and unsplit unstable neurons to $\alpha_{\ell,i}$ when $A_i \ge 0$ or chord slope $u_i / (u_i - l_i)$ when $A_i < 0$). Given dual box corner $x^*_j := x_{\mathrm{lo},j}$ if $A_{\mathrm{lo},j} \ge 0$ else $x_{\mathrm{hi},j}$, a split-masked forward pass at $x^*$ yields concrete pre-activations $\hat{z}_{\ell,i}$ and defines the \textbf{primal ReLU relaxation gap}:
+\begin{equation}
+\label{eq:primal_gap}
+\mathrm{gap}_{\ell,i}(\hat{z}_{\ell,i}) := \begin{cases}
+\max\bigl(0,\; \mathrm{ReLU}(\hat{z}_{\ell,i}) - \alpha_{\ell,i} \hat{z}_{\ell,i}\bigr) & \text{if } \mathrm{sens}_{\ell,i} \ge 0, \\[4pt]
+\max\Bigl(0,\; \frac{u_{\ell,i}}{u_{\ell,i} - l_{\ell,i}}(\hat{z}_{\ell,i} - l_{\ell,i}) - \mathrm{ReLU}(\hat{z}_{\ell,i})\Bigr) & \text{if } \mathrm{sens}_{\ell,i} < 0.
+\end{cases}
+\end{equation}
+Each candidate receives score $s_{\ell,i} := |\mathrm{sens}_{\ell,i}| \cdot \mathrm{gap}_{\ell,i}(\hat{z}_{\ell,i})$, ranked descending by the deterministic tuple $(s_{\ell,i},\; u_{\ell,i} - l_{\ell,i},\; \ell,\; i)$. Thus, whenever $x^*$ already attains zero slack ($s_{\ell,i} \le 10^{-12}$, occurring on $45.60\%$ of candidates across five seeds), ties break cleanly by widest pre-activation interval $u_{\ell,i} - l_{\ell,i}$ without invoking any LP solver during split selection (Algorithm~\ref{alg:countermodel_lifting}). For 4D/6D boundary refinement, Algorithm~\ref{alg:cell_subtree} bisects failed boundary cells breadth-first by lexicographic coordinate width and coupled sensitivity $|(A_V^{+} A_f - D_{\mathrm{dyn}} A_V^{-})_j|$.
+
+\begin{algorithm}[htbp]
+\DontPrintSemicolon
+\caption{\texttt{countermodel\_lifting}: Zero-LP Primal-Gap Split Selection}
+\label{alg:countermodel_lifting}
+\KwIn{Box $[x_{\mathrm{lo}}, x_{\mathrm{hi}}]$, CROWN form $A_{\mathrm{lo}}$, pre-activations $(l, u)$, slopes $\alpha$, split mask $s$}
+\KwOut{Selected unstable neuron $(\ell^*, i^*)$}
+Construct dual corner $x^*_j \leftarrow x_{\mathrm{lo},j}$ if $A_{\mathrm{lo},j} \ge 0$ else $x_{\mathrm{hi},j}$\;
+Propagate split-masked forward pass at $x^*$ ($s_{\ell,i}=0 \Rightarrow h_{\ell,i}=0$; $s_{\ell,i}=1 \Rightarrow h_{\ell,i}=\hat{z}_{\ell,i}$; else $\mathrm{ReLU}(\hat{z}_{\ell,i})$) to collect $(\hat{z}_{\ell,i})$\;
+Compute backward sensitivities $(\mathrm{sens}_{\ell,i})$ via split-clamped $\alpha$/chord weights\;
+\ForEach{unsplit neuron $(\ell, i)$ with $l_{\ell,i} < 0 < u_{\ell,i}$}{
+    Compute $\mathrm{gap}_{\ell,i}(\hat{z}_{\ell,i})$ via Eq.~\eqref{eq:primal_gap} and $s_{\ell,i} \leftarrow |\mathrm{sens}_{\ell,i}| \cdot \mathrm{gap}_{\ell,i}$\;
+}
+Sort candidates descending by tuple $(s_{\ell,i},\; u_{\ell,i} - l_{\ell,i},\; \ell,\; i)$ \tcp*{Zero-score ties break deterministically by interval width}
+\Return $(\ell^*, i^*)$ from the top-ranked tuple\;
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\DontPrintSemicolon
+\caption{Sibling-Covering Coupled Boundary \texttt{CellSubtree} BFS Bisection}
+\label{alg:cell_subtree}
+\KwIn{Root boundary cell $[x_{\mathrm{lo}}, x_{\mathrm{hi}}]$, $(V_{\mathbb{Q}}, u_\theta)$, \texttt{PlantProgram} $P$, limits $(\mathrm{max\_depth}, \mathrm{max\_leaves})$}
+\KwOut{Complete verified \texttt{CellSubtree} covering $[x_{\mathrm{lo}}, x_{\mathrm{hi}}]$}
+$Q \leftarrow \{ [x_{\mathrm{lo}}, x_{\mathrm{hi}}] \}$, $\mathrm{passed} \leftarrow 0$\;
+\For{$\mathrm{depth} = 0$ \KwTo $\mathrm{max\_depth}$}{
+    $\mathrm{need\_split} \leftarrow \emptyset$\;
+    \ForEach{cell $B \in Q$}{
+        Try integer coupled verification (Eq.~\eqref{eq:coupled_drift}, \texttt{PlantProgram} trace + $x^+ \in D$)\;
+        \lIf{verified}{mark $B$ as verified leaf; $\mathrm{passed} \leftarrow \mathrm{passed} + 1$}
+        \lElse{$\mathrm{need\_split} \leftarrow \mathrm{need\_split} \cup \{B\}$}
+    }
+    \lIf{$\mathrm{need\_split} = \emptyset$}{\Return tree rooted at $[x_{\mathrm{lo}}, x_{\mathrm{hi}}]$}
+    \lIf{$\mathrm{depth} = \mathrm{max\_depth}$ or $\mathrm{passed} + 2|\mathrm{need\_split}| > \mathrm{max\_leaves}$}{\Return fail (budget exceeded)}
+    $Q_{\mathrm{next}} \leftarrow \emptyset$\;
+    \ForEach{cell $B = [l, u] \in \mathrm{need\_split}$}{
+        Pick split coordinate $d^* \leftarrow \arg\max_{j:\, u_j - l_j \ge 2} \bigl(u_j - l_j,\; |(A_V^{+} A_f - D_{\mathrm{dyn}} A_V^{-})_j|\bigr)$\;
+        $\mathrm{mid} \leftarrow \mathrm{floorDiv}(l_{d^*} + u_{d^*}, 2)$; split $B$ into $[l, u[d^* \mapsto \mathrm{mid}]]$ and $[l[d^* \mapsto \mathrm{mid}], u]$, appending both to $Q_{\mathrm{next}}$\;
+    }
+    $Q \leftarrow Q_{\mathrm{next}}$\;
+}
+\end{algorithm}
+
+%% ============================================================================
+\section{System Architecture, Kernel Hardening, and Explicit TCB}
+\label{sec:tcb}
+
+\subsection{Stage-2 vs.\ Stage-3 Soundness Guarantees and Kernel Implementation}
+
+From a formal-assurance perspective, it is essential to distinguish the two soundness layers in our pipeline:
+\begin{itemize}
+    \item \textbf{Stage~2 eliminates floating-point rounding and compiler-optimization unsoundness} relative to exact discrete-time integer arithmetic by replacing IEEE-754 float accumulation with overflow-checked signed 128-bit integer arithmetic (\texttt{fast\us{}int\us{}kernel.c}, $817$ total / $761$ non-empty LOC, $29.4\,\mathrm{KB}$). Beyond an $8$-test regression suite, we validated the C checker via a $10{,}000$-case randomized differential fuzzer against the independent arbitrary-precision Python reference across varying widths, bit-widths, $1{,}370$ infeasible split branches, $2{,}000$ adversarial out-of-range hints ($\beta < 0$, $\alpha \notin [0,1]$), and $6{,}666$ exact rational point-soundness checks ($0$ C-vs-Python mismatches, $0$ violations), plus $200$ forced \texttt{RC\us{}OVERFLOW} dispatch tests ($100$ shift-guard triggers with $B_{\mathrm{work}} \ge 62$ and $100$ 60-bit weight multiplication overflows at $B_{\mathrm{work}}=60$: $200/200$ fallbacks triggered cleanly with $0$ mismatches). Furthermore, an independent pure-\texttt{Fraction} ONNX parser sharing zero helpers with the main verifier cross-checked perturbation bounds $\varepsilon_{\mathrm{ONNX}}$ across $185$ boxes ($45$ models $\times$ $4$ properties plus all Lean ACAS~Xu boxes): $0$ underestimates occurred ($\varepsilon_{\mathrm{fast}} / \varepsilon_{\mathrm{frac}} \in [1.0, 1.00000000142]$, maximum difference $7.672\times 10^{-10}$), alongside $100$ exact rational samples per Lean box with $0$ violations. Where Lean~4 proofs are not executed ($183/186$ remaining ACAS~Xu instances and $>99.6\%$ of 4D/6D control volumes), guarantees rely on this C/Python kernel rather than Lean.
+    \item \textbf{Stage~3 eliminates potential C implementation or memory-management bugs} on exported certificates by independently re-checking raw weights, bounds, splits, and dynamic traces inside Lean~\texttt{v4.36.0} with zero trust placed in Stage~1 or Stage~2.
+\end{itemize}
+
+\paragraph{Kernel Implementation Details}
+\begin{itemize}
+    \item \textbf{Stage~1 Heuristic Search \& Exact-Rational SAT Checks:} PyTorch executes batched $\alpha,\beta$-CROWN and PGD falsification. Every ACAS~Xu counterexample (\texttt{SAT} witness) is verified inside exact \texttt{fractions.Fraction} VNNLIB constraints via exact arbitrary-precision rational evaluation over the unquantized ONNX model weights, avoiding any floating-point evaluation gap on counterexamples.
+    \item \textbf{Stage~2 C \texttt{\us{}\us{}int128} Kernel:} Compiled with \texttt{gcc -O3 -shared -static-libgcc}, guarding bit shifts ($w_{\mathrm{bits}}, B_a, B_\lambda, B_{\mathrm{work}} < 62$ and $2^{124}$ cap), checked \texttt{\us{}\us{}builtin\us{}*\us{}overflow} arithmetic, and checked \texttt{malloc} allocations (\texttt{RC\us{}OVERFLOW = -2}, \texttt{RC\us{}OOM = -3}). Potential overflow dispatches transparently to the arbitrary-precision Python fallback inside the verifier module ($0$ fallbacks observed in all benchmark runs). Portability note: \texttt{\us{}\us{}int128} compiles natively on 64-bit GCC/Clang targets (\texttt{x86\us{}64}/\texttt{aarch64}), whereas MSVC and 32-bit ILP32 targets rely on Python fallback or 64-bit limb emulation.
+    \item \textbf{Outward-FP64 C Baseline:} Compiled with \texttt{gcc -O2 -frounding-math -fno-fast-math -shared -static-libgcc -lm}, using single-mode \texttt{fesetround(FE\us{}UPWARD)} paired with IEEE negation ($-\operatorname{rn\_up}((-a)+(-b))$) plus a portable C99 FTZ/DAZ subnormal guard (\texttt{DBL\_MIN * 0.5 > 0.0}) returning $-\infty$ if subnormals flush to zero, alongside \texttt{RC\us{}OOM = -3} checks. Because GCC ignores \texttt{\#pragma STDC FENV\_ACCESS ON} and documents \texttt{-frounding-math} as experimental, directed rounding remains vulnerable to compiler optimization flags---directly motivating bit-deterministic integer verification.
+\end{itemize}
+
+\subsection{Standalone Lean~4 Definitions, Proof Sharding, and TCB Matrix}
+
+Table~\ref{tab:lean_modules} summarizes our zero-Mathlib Lean~\texttt{v4.36.0} package: running \texttt{lake build} executes $606$ build-graph jobs (compiling/elaborating individual module targets and C/olean build actions across core modules and sharded benchmark files, of which $467$ jobs belong to \texttt{AcasXuCert}, up from $374$ prior to adding the branched proof) and verifies $57$ distinct exported theorems ($13$ core/control theorems in \texttt{SmokeTest.lean} plus $44$ individual benchmark theorems across $7$ benchmark families) via $60$ \texttt{\#print axioms} directives (the $3$ additional directives reside in the umbrella \texttt{AcasXuCert.lean} module, re-auditing the exported ACAS~Xu theorems together). Serialized Lean benchmark modules total $0.016\,\mathrm{MB}$ (\texttt{SplitBaBCert}), $0.671\,\mathrm{MB}$ across $231$ files (\texttt{AcasXuCert}), and $0.949$--$1.561\,\mathrm{MB}$ across $11$--$14$ files per control certificate, while 4D/6D C checking exhibits a measured peak process working set of $403.3\,\mathrm{MB}$ RSS\@. Avoiding Mathlib does \emph{not} shrink the theoretical CIC TCB (since Lean's kernel type-checks Mathlib theorems identically), but provides dependency-free build reproducibility while deliberately keeping real-analysis Taylor remainders (\texttt{Real.sin}) in the external modeling TCB. Listing~\ref{lst:lean_excerpt} illustrates the core unreduced rational type, linear-bound certificate structure, 5-neuron sharding lemma, and binary input-split composition theorem excerpted from \texttt{Basic.lean} and \texttt{Core.lean} (ASCII operators prettified for readability). Section~\ref{sec:threats} distills the engineering guidelines behind 5-neuron sharding and \texttt{CellSubtree} bisection, and Table~\ref{tab:tcb} enumerates every trusted component (alongside code size in lines of code, LOC) explicitly.
+
+\begin{lstlisting}[float=htbp,caption={Core unreduced rational representation, certificate payload, 5-neuron sharding lemma, and binary input-split soundness signature from \texttt{Basic.lean} and \texttt{Core.lean} (rendered with math operators for readability).},label={lst:lean_excerpt}]
+structure Frac where
+  num : Int
+  den : Int
+  den_pos : 0 < den
+
+structure LinearLBCert where
+  B_work  : Nat;  B_a : Nat;  B_lam : Nat
+  lBounds : List (List Int);  uBounds : List (List Int);  kappas : List (List Int)
+  A_lo    : List Int;         d_lo    : Int;              lb_int : Int
+
+theorem checkNeuronList_append {D_w D_a D_lam : Int} {shiftW : Nat} {xLo xHi : List Int}
+    {prefixAndCur : List LayerSpec} {prevLBs prevUBs kaps : List (List Int)}
+    {k m : Nat} {ils1 ils2 ius1 ius2 cls1 cls2 cus1 cus2 : List Int}
+    (h1 : checkNeuronList D_w D_a D_lam shiftW xLo xHi prefixAndCur prevLBs prevUBs kaps k m ils1 ius1 cls1 cus1 = true)
+    (h2 : checkNeuronList D_w D_a D_lam shiftW xLo xHi prefixAndCur prevLBs prevUBs kaps (k + ils1.length) m ils2 ius2 cls2 cus2 = true) :
+    checkNeuronList D_w D_a D_lam shiftW xLo xHi prefixAndCur prevLBs prevUBs kaps k m
+      (ils1 ++ ils2) (ius1 ++ ius2) (cls1 ++ cls2) (cus1 ++ cus2) = true
+
+theorem theorem_input_split_perturbed_sound
+    (m : DyadicMLP) (xLo xHi targetC : List Int) (rhsFloor epsOnnx : Int)
+    (dim : Nat) (mid : Int) (certL certR : LinearLBCert)
+    (hBw : certR.B_work = certL.B_work) (hBa : certR.B_a = certL.B_a)
+    (hokL : checkBoxCert m xLo (replaceAtInt xHi dim mid) targetC (rhsFloor - epsOnnx) certL = true)
+    (hokR : checkBoxCert m (replaceAtInt xLo dim mid) xHi targetC (rhsFloor - epsOnnx) certR = true)
+    (fOrig : List Frac -> List Frac)
+    (x : List Frac) (hx : inBoxList x xLo xHi (pow2Int certL.B_work) (pow2Int_pos certL.B_work))
+    (hPert : -Frac.ofDyadic epsOnnx (pow2Int (certL.B_a + certL.B_work)) (pow2Int_pos _) <=
+             dotIntFrac targetC (fOrig x) - dotIntFrac targetC (evalMLPQ m x)) :
+    Frac.zero < dotIntFrac targetC (fOrig x) +
+      Frac.ofDyadic rhsFloor (pow2Int (certL.B_a + certL.B_work)) (pow2Int_pos _)
+\end{lstlisting}
+
+\begin{table}[htbp]
+\centering
+\caption{Standalone zero-Mathlib Lean~\texttt{v4.36.0} modules ($606$ Lake build jobs, $57$ distinct theorems via $60$ \texttt{\#print axioms} checks $\subseteq \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$).}
+\label{tab:lean_modules}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} L{0.72} L{1.28} c @{}}
+\toprule
+\textbf{Module (Total/Non-Empty LOC)} & \textbf{Formalized Structures \& Key Theorems} & \textbf{Audited Exports} \\
+\midrule
+\texttt{Basic\dotbrk{}lean} ($533/465$) & Unreduced rational \texttt{Frac} (\texttt{den : Int}, \texttt{0 < den}), \texttt{Frac.eqv} ring\slsh{}order lemmas & Support lemmas \\
+\texttt{Core\dotbrk{}lean} ($2{,}617/2{,}493$) & \texttt{DyadicMLP}, \texttt{LinearLBCert}, \texttt{SplitBaBTree}, 5-neuron sharding lemmas, Theorems~1--3 & $5$ Core + $4$ BaB\slsh{}ACAS \\
+\texttt{Lyapunov\dotbrk{}lean} ($4{,}861/4{,}629$) & \texttt{PlantProgram}, \texttt{TrigOracle}, \texttt{taylor\allowbreak{}TrigOracle} (deg-5 $\sin$, deg-4 $\cos$), \texttt{trigOracle\us{}nonempty}, \texttt{CellSubtree}, \texttt{EqBallTree}, \texttt{DyadicCBFTree}, Theorem~4, witnesses & $8$ Lyap.\ + $40$ Ctrl\slsh{}Obs \\
+\texttt{SmokeTest\dotbrk{}lean} ($384/331$) & Fast \texttt{by decide} sanity regressions + $13$ core \texttt{\#print axioms} checks & $13$ core checks \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Explicit Trusted Computing Base (TCB) accountability and code size across all stages.}
+\label{tab:tcb}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} L{0.78} c L{1.22} @{}}
+\toprule
+\textbf{Component / Obligation} & \textbf{In Lean?} & \textbf{External TCB / Modeling Assumption \& Size} \\
+\midrule
+Lean~\texttt{v4.36.0} CIC kernel, GMP \texttt{Nat}, \texttt{Frac}, ReLU\slsh{}tree checkers, \texttt{taylor\allowbreak{}TrigOracle}, witnesses ($57$ thms) & \textbf{Yes} & Lean~\texttt{v4.36.0} typechecker, GMP big-int literal evaluation, standard axioms (zero-Mathlib avoids bloat, not CIC TCB) \\
+Continuous $\mathbb{R}^d$ lift (Lemma~1), Forward Euler, analytic $\sin/\cos$ remainders & \textbf{No} & Lifting discrete rational bounds on \texttt{List Frac} to $\mathbb{R}^d$ ODEs and analytic Taylor remainders \\
+\texttt{Plant\allowbreak{}Program} fidelity \& front-end ONNX / VNNLIB / $\varepsilon_{\mathrm{ONNX}}$ & \textbf{No} & Physics-to-\texttt{Plant\allowbreak{}Program} translation, Python ONNX Gemm\slsh{}MatMul loader, exact \texttt{Fraction} VNNLIB parser ($2{,}123$ LOC), perturbation bound (cross-checked on $185$ boxes), root $x_{\mathrm{lo}} \le x_{\mathrm{hi}}$ validity \\
+2D trees, \texttt{Split\allowbreak{}BaBCert}, $2$ root + $1$ branched ACAS~Xu proofs ($0.016$--$1.561\,\mathrm{MB}$) & \textbf{Yes} & Spec-verified conditional on \texttt{hPert} and front-end TCB above; remaining $183/186$ ACAS~Xu cases checked in Stage~2 only \\
+4D\slsh{}6D global outer trees ($30{,}749$ / $9{,}479$ cells; $403.3\,\mathrm{MB}$ peak RSS) & \textbf{Partial} & Lean proves only isolated \texttt{EqBall\allowbreak{}Tree} ($0.39\%$\slsh{}$0.024\%$ vol.) + $16$ lowest-margin \texttt{Cell\allowbreak{}Subtree}s (no composed outer theorem); C \texttt{\us{}\us{}int128} ($817$ LOC) + Python ($1{,}107$ LOC) check outer leaves \\
+Stage-1 search \& ACAS~Xu SAT witnesses & Runtime & Untrusted GPU\slsh{}CPU float search excluded from UNSAT soundness; SAT confirmed in exact rational ONNX arithmetic \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Replication Artifact Structure}
+
+Table~\ref{tab:artifacts} maps each architectural module in Sections~\ref{sec:theory}--\ref{sec:eval} to its corresponding files in the replication package, isolating implementation identifiers from the scientific narrative.
+
+\begin{table}[htbp]
+\centering
+\caption{Mapping between pipeline components and replication repository files.}
+\label{tab:artifacts}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} L{0.82} L{1.18} @{}}
+\toprule
+\textbf{Component / Study} & \textbf{Repository Files} \\
+\midrule
+Build, Pins \& Regressions & \texttt{build\us{}kernels.ps1}, \texttt{requirements.txt}, \texttt{README.md}, \texttt{test\us{}fast\us{}verifier.py} ($8/8$ tests) \\
+Stage-1 Search \& Fallbacks & \texttt{fast\us{}verifier.py} ($2{,}123$ LOC), \texttt{verifier\us{}core.py} ($1{,}107$ LOC) \\
+Stage-2 C Kernels & \texttt{fast\us{}int\us{}kernel.c} ($817$ LOC, $29.4\,\mathrm{KB}$), \texttt{outward\us{}fp64\us{}kernel.c} ($527$ LOC) \\
+Stage-3 Lean~4 Checker & \texttt{lean\us{}verifier\slsh{}CertVerifier\slsh{}\{Basic,\allowbreak Core,\allowbreak Lyapunov,\allowbreak SmokeTest\}.lean}, \texttt{Benchmarks\slsh{}*.lean} \\
+Determinism, Float \& TCB Audits & \texttt{exp\us{}determinism\us{}audit.py}, \texttt{exp\us{}v2\us{}soundness\us{}and\us{}bitwidth\us{}ablation.py}, \texttt{exp\us{}tcb\us{}fuzz\us{}and\us{}eps\us{}audit.py} \\
+ACAS~Xu, Baseline \& Branched Export & \texttt{exp\us{}v1\us{}acasxu\us{}benchmark.py}, \texttt{exp\us{}v1\us{}supplemental\us{}audit.py}, \texttt{exp\us{}v1\us{}nnenum\us{}and\us{}groundtruth.py}, \texttt{export\us{}acasxu\us{}branched\us{}lean.py} \\
+5-Seed BaB \& SMT Overhead & \texttt{exp\us{}v3\us{}fair\us{}bab\us{}ablation.py}, \texttt{exp\us{}v3\us{}multiseed\us{}wilcoxon.py}, \texttt{exp\us{}v4\us{}z3\us{}smt\us{}comparison.py} \\
+Control Benchmarks & \texttt{control\us{}train\us{}utils.py}, \texttt{exp\us{}c1\us{}pendulum\us{}neural\us{}ctrl.py} \dots{} \texttt{exp\us{}c4\us{}quadrotor\us{}6d.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+%% ============================================================================
+\section{Experimental Evaluation}
+\label{sec:eval}
+
+All experiments executed on one Windows~10 workstation (\texttt{Windows-10-10.0.19045-SP0}, Intel Core i7-10750H @ $2.60\,\mathrm{GHz}$, $6$ cores / $12$ threads, $31.8\,\mathrm{GB}$ RAM, NVIDIA GeForce RTX~3060 Laptop GPU $6.44\,\mathrm{GB}$ VRAM, CUDA~12.4, PyTorch~2.4.1, Python~3.10.6, SciPy~1.15.3 HiGHS, MinGW GCC~12.2.0, \texttt{Z3~5.4.1}, Lean~\texttt{v4.36.0}). As disclosed in Declarations, generative AI assistance supported software engineering and formatting during development. To structure our evaluation, we answer five research questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Soundness \& Cross-Compiler Determinism):} How do low-precision CROWN heuristics and GCC optimization, FMA contraction, and \texttt{-ffast-math} flags affect soundness and cross-build bit-reproducibility?
+    \item \textbf{RQ2 (ACAS~Xu Ground-Truth Recall, External Baseline, Profiling \& Branched Lean Proofs):} Within a matched $5.0\,\mathrm{s}$ budget on $186$ VNN-COMP ACAS~Xu instances, how does C \texttt{\us{}\us{}int128} compare against \texttt{FE\us{}UPWARD} FP64 and external proof-free \texttt{nnenum~1.0.1} on VNN-COMP ground-truth recall, solve count, stage runtime breakdown, box tightness, exact-rational SAT checking, and both root and branched Lean proof export?
+    \item \textbf{RQ3 (Multi-Seed Statistical BaB Analysis):} Evaluated over five disjoint seeds ($200$ borderline networks), does dual-corner primal-gap branching (\texttt{countermodel\us{}lifting}) outperform or match \texttt{fsb} and simpler baselines with statistical significance?
+    \item \textbf{RQ4 (Exact-SMT Checking-Overhead Microbenchmark):} On pre-certified and root-UNSAT queries, how does Stage-2 certificate checking compare in runtime and agreement against complete rational \texttt{Z3~5.4.1} search?
+    \item \textbf{RQ5 (2D Control \& 4D/6D Scalability Stress Tests):} Does coupled integer composition certify full bounded 2D control/autonomous barrier domains in Lean~4 while scaling to 4D and 6D C outer trees paired with local Lean boundary refinement?
+\end{itemize}
+
+\subsection{RQ1: Cross-Compiler Determinism and Constructive Floating-Point Stress Study}
+
+Table~\ref{tab:determinism} reports our compiler-flag determinism audit across $40$ constructive floating-point stress cases plus realistic instance \texttt{ACASXu\us{}1\us{}1} (\texttt{prop\us{}1}, evaluated at dyadic scale $D_{\mathrm{tot}} = 2^{B_a + B_{\mathrm{work}}} = 2^{58}$ with $B_a=28, B_{\mathrm{work}}=30, B_\lambda=20$). Both C~\texttt{\us{}\us{}int128} and \texttt{FE\us{}UPWARD} FP64 verify the exact same $w_{\mathrm{bits}}=24$ quantized network and subtract the exact same $\varepsilon_{\mathrm{ONNX}}$; the $4.01\times 10^{-3}$ offset between normalized \texttt{\us{}\us{}int128} ($-1146.198485$) and \texttt{FE\us{}UPWARD} FP64 ($-1146.194471$) reflects conservative per-layer integer shift rounding at $B_{\mathrm{work}}=30$ rather than float-vs.-quantized fairness drift. Compiling \texttt{fast\us{}int\us{}kernel.c} across \texttt{-O0}, \texttt{-O2}, \texttt{-O3}, and \texttt{-O3 -mfma -ffp-contract=fast} yields \textbf{zero bit mismatches} (\texttt{ACASXu\us{}1\us{}1} $\mathrm{lb}_{\mathrm{int}} = -330369220333336473767$, bit-identical across all four binaries). By contrast, compiling \texttt{outward\us{}fp64\us{}kernel.c} with \texttt{-frounding-math -fno-fast-math} plus FMA contraction reaches a maximum absolute drift of $1.048\times 10^{-9}$ across all $41$ cases (and $6\times 10^{-13} \approx 2.6\,\mathrm{ULP}$ on \texttt{ACASXu\us{}1\us{}1}: $-1146.1944708500046$ vs.\ $-1146.194470850004$), while \texttt{-O3 -ffast-math} fails its rounding-mode startup self-test (\texttt{RM Fail}) and trips our FTZ/DAZ subnormal check across all $41/41$ cases ($\mathrm{lb} = -\infty$).
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-compiler-flag determinism \& guard audit across $41$ instances (GCC~12.2.0; \textbf{RM}: startup rounding-mode self-test; ACAS~Xu integer bound divided by $D_{\mathrm{tot}} = 2^{58}$).}
+\label{tab:determinism}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} L{0.82} L{1.08} c c c C{1.10} @{}}
+\toprule
+\textbf{Kernel Profile} & \textbf{GCC Flags} & \textbf{RM} & \textbf{Max Abs.\ Drift} & \textbf{FP (/35)} & \textbf{ACAS Margin (Norm.\ / Exact)} \\
+\midrule
+\texttt{int\us{}O0..O3+FMA} & \texttt{-O0..\,-O3 -mfma -ffp-\allowbreak{}contract=fast} & n/a & \textbf{0 bit diffs} & $0/35$ & $-1146.198485$ ($-3.3037\times 10^{20}$) \\
+\texttt{fp64\us{}O2/O3\us{}safe} & \texttt{-O2/\,-O3 -frounding-\allowbreak{}math -fno-fast-\allowbreak{}math} & Pass & $0.0$ & $0/35$ & $-1146.1944708500046$ \\
+\texttt{fp64\us{}O3\us{}fma} & \texttt{-O3 -frounding-\allowbreak{}math ... -mfma} & Pass & $1.048\times 10^{-9}$ & $0/35$ & $-1146.194470850004$ ($2.6$\,ULP) \\
+\texttt{fp64\us{}O3\us{}fastmath} & \texttt{-O3 -ffast-\allowbreak{}math} (CRT FTZ) & \textbf{Fail} & FTZ ($41\times -\infty$) & $0/35$ & $-\infty$ (FTZ guard) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On the constructive CPU stress suite (Fig.~\ref{fig:fig1}, Table~\ref{tab:exp_v2}), identical CPU \texttt{float64} $\alpha_{64}$ slopes are supplied to every backend across $10$ sub-boxes of one trained network whose output weights were scaled by $24.0\times$ ($8.85\%$ hit rate across $113$ candidates), $15$ ill-conditioned cancellation nets ($15/15$), $10$ targeted \texttt{FP32} catastrophic-cancellation instances constructively selected to satisfy $\mathrm{lb}_{32} > 0$ ($10/55$ attempts; representing $26$ distinct unsafe MLPs across $35$ test cases), and $5$ safe MLPs ($31$ distinct networks total). Both \texttt{outward\us{}fp64} ($0.2608\,\mathrm{ms}$) and C \texttt{\us{}\us{}int128} ($0.3375\,\mathrm{ms}$) yield $0/35$ false positives alongside exponential precision convergence as $B_{\mathrm{work}}$ increases and clean arbitrary-precision Python fallback at $(B_{\mathrm{work}}, B_a, B_\lambda) = (72, 62, 42)$, whereas realistic uncropped ACAS~Xu root bounds exhibited $0$ float false positives---demonstrating that float unsoundness concentrates in adversarial or tightly canceling regimes. \textbf{RQ1 answer:} Both C \texttt{\us{}\us{}int128} and guarded \texttt{FE\us{}UPWARD} eliminate all $35/35$ constructive floating-point false positives, while C \texttt{\us{}\us{}int128} uniquely preserves bit-identical results across GCC optimization and FMA policies.
+
+\begin{table}[htbp]
+\centering
+\caption{Constructive shared-$\alpha_{64}$ CPU stress test across $35$ unsafe cases ($26$ distinct unsafe nets) and $5$ safe MLPs.}
+\label{tab:exp_v2}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} L{1.25} c C{1.05} C{0.95} c C{0.75} @{}}
+\toprule
+\textbf{Verifier (CPU Eval)} & \textbf{Finite FP (/35)} & \textbf{Breakdown (Tr/Ill/Can)} & \textbf{Unsplit $hi < lo$} & \textbf{Safe (/5)} & \textbf{1T Latency} \\
+\midrule
+\texttt{bfloat16} CROWN & \textbf{14 / 35} & $2 / 4 / 8$ & $10$ ($8$ Tr, $2$ Ill) & $5/5$ & --- \\
+\texttt{float16} CROWN & \textbf{7 / 35} & $6 / 1 / 0$ ($10$ NaN) & $9$ ($3$ Tr, $6$ Ill) & $5/5$ & --- \\
+\texttt{float32} CROWN & \textbf{10 / 35} & $0 / 0 / 10$ (selected) & $0$ & $5/5$ & --- \\
+\texttt{outward\us{}fp64} (\texttt{FE\us{}UPWARD}) & \textbf{0 / 35} & $0 / 0 / 0$ & $0$ & $5/5$ & $0.2608\,\mathrm{ms}$ \\
+\textbf{\texttt{ours\us{}int128} (C \texttt{\us{}\us{}int128})} & \textbf{0 / 35} & \textbf{0 / 0 / 0} & \textbf{0} & \textbf{5 / 5} & $0.3375\,\mathrm{ms}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Figure_2.pdf}
+    \caption{\textbf{Panel~A:} Shared-$\alpha_{64}$ constructive stress test on CPU. \textbf{Panel~B:} Exponential quantization gap decay across $B_{\mathrm{work}}$ and clean \texttt{RC\us{}OVERFLOW} Python \texttt{BigInt} fallback at $(72, 62, 42)$.}
+    \label{fig:fig1}
+\end{figure}
+
+\subsection{RQ2: 186-Instance ACAS~Xu Parity, Ground-Truth Recall, External Baseline, and Branched Lean Proofs}
+
+All $45$ ONNX models ($w_{\mathrm{bits}}=24$, $x_{\mathrm{bits}}=20$) match FP64 ONNX across $500$ sample points per model within $\mathrm{max\_abs\_err} = 5.979\times 10^{-6}$ and are evaluated against exact official VNN-COMP~2023 consensus ground-truth labels ($139$ UNSAT $+$ $47$ SAT, zero consensus disagreements between \texttt{alpha\_beta\_crown} and \texttt{nnenum}; Table~\ref{tab:exp_v1}, Fig.~\ref{fig:fig2}). Both C~\texttt{\us{}\us{}int128} and \texttt{FE\us{}UPWARD} FP64 verify identical quantized weights and $\varepsilon_{\mathrm{ONNX}}$ bounds. Four findings stand out:
+(1)~\textbf{Ground-truth recall \& external single-process baseline:} Every arm exhibits \textbf{zero ground-truth errors} ($0/186$ misclassifications). Matched on identical CPU FP64 Stage-1 search in a single-run comparison on our workstation, integer BaB solves \textbf{128/186} ($87/139$ UNSAT [$62.59\%$] $+$ $41/47$ SAT [$87.23\%$] exact-rational witnesses; $2.0900\,\mathrm{s}$ all-186 mean, $0.7976\,\mathrm{s}$ median, $0.7480\,\mathrm{s}$ solved mean, $0.3577\,\mathrm{s}$ solved median; all $58$ unknown instances timed out at $5.0\,\mathrm{s}$ with $0/58$ hitting the $4{,}096$-box cap), ahead of CPU \texttt{outward\us{}fp64} ($125/186$: $84/139$ UNSAT $+$ $41/47$ SAT; $2.4002\,\mathrm{s}$ all-186 mean), GPU \texttt{outward\us{}fp64} ($124/186$: $83$U $+$ $41$S; $2.8481\,\mathrm{s}$), and GPU$\to$\texttt{\us{}\us{}int128} ($123/186$: $82$U $+$ $41$S; $2.8102\,\mathrm{s}$). Under the identical $5.0\,\mathrm{s}$ single-process CPU budget, the external star-set baseline \texttt{nnenum~1.0.1}~\cite{bak2021nnenum} solves \textbf{148/186} ($106/139$ UNSAT [$76.26\%$] $+$ $42/47$ SAT [$89.36\%$], $0$ errors, $1.8002\,\mathrm{s}$ all-186 mean, $0.1258\,\mathrm{s}$ median, $0.5917\,\mathrm{s}$ solved mean) without formal proof export or GLPK simplex verification. Notably, overlap analysis yields $120$ mutually solved, $28$ uniquely solved by \texttt{nnenum}, $30$ unsolved by either, and \textbf{$8$ instances solved uniquely by our integer CPU BaB} ($5$ \texttt{prop\us{}1} UNSAT and $3$ \texttt{prop\us{}2} SAT). Inspecting our $6/47$ missed SAT queries reveals $4$ \texttt{prop\us{}2} networks (\texttt{1\_3}, \texttt{1\_5}, \texttt{1\_6}, \texttt{5\_3}) where our solver exhausts $5.0\,\mathrm{s}$ after $258$ BaB boxes while \texttt{nnenum} extracts LP-witnessed counterexamples in $0.60$--$2.96\,\mathrm{s}$, plus \texttt{1\_9} (\texttt{prop\us{}7}) and \texttt{2\_9} (\texttt{prop\us{}8}) where both solvers time out at $5.0\,\mathrm{s}$. At full official VNN-COMP timeouts ($\sim 500\,\mathrm{s}$ per query), competition-tuned $\alpha,\beta$-CROWN and NeuralSAT solve $186/186$~\cite{brix2023vnncomp}.
+(2)~\textbf{CPU vs.\ GPU profiling:} Fine-grained CPU profiling attributes $1.8461\,\mathrm{s}$ ($88.33\%$) to Stage-2 batched C \texttt{\us{}\us{}int128} checking, $0.1740\,\mathrm{s}$ to CPU $\alpha$-CROWN, $0.0444\,\mathrm{s}$ to PGD, and $0.0256\,\mathrm{s}$ to Python BaB orchestration---confirming that PyTorch CUDA launch overhead on $50\times 50$ layers makes single-instance GPU runs slower than CPU\@.
+(3)~\textbf{Box-count tightness:} Across $81$ mutually solved UNSAT instances ($69$ branched), C \texttt{\us{}\us{}int128} visits slightly more boxes than \texttt{outward\us{}fp64} due to shift rounding (median ratio $1.00$, mean $1.1516$, max $4.6667$), yet fast batched integer evaluations still close more instances ($+3$ on this single-run sweep) within $5.0\,\mathrm{s}$.
+(4)~\textbf{Root and branched $6\times 50$ Lean proofs:} Beyond two root-level property-box Lean proofs (\texttt{ACASXU\us{}run2a\us{}1\us{}6} \texttt{prop\us{}3} and \texttt{ACASXU\us{}run2a\us{}2\us{}9} \texttt{prop\us{}4}, $324.605\,\mathrm{s}$ cold), Theorem~2b enables a complete \textbf{branched 2-box $6\times 50$ ACAS~Xu Lean proof} on \texttt{ACASXU\us{}run2a\us{}5\us{}5} (\texttt{prop\us{}4}, $D_{\mathrm{tot}} = 2^{54}$ with $B_{\mathrm{work}}=30, B_a=24, B_\lambda=16$): this instance is \textbf{root-unprovable} even after 30-step FP64 $\alpha$-CROWN ($\max_k \mathrm{root\_net} = -1{,}171{,}309{,}783{,}978{,}282 < 0$, or $-0.06502$ normalized), yet after bisecting coordinate $\mathrm{dim}=3$ at $\mathrm{mid}_x = 428{,}962$, both halves verify under shared $\varepsilon_{\mathrm{ONNX}} = 23{,}569{,}242{,}757{,}250$ ($0.00131$ normalized) with net margins $+659{,}546{,}505{,}406{,}056$ ($+0.03661$) and $+890{,}611{,}438{,}837{,}732$ ($+0.04944$), compiling together with the two root proofs in $822.89\,\mathrm{s}$ across $467$ \texttt{AcasXuCert} jobs. \textbf{RQ2 answer:} Matched on CPU Stage-1 search at $5.0\,\mathrm{s}$, C \texttt{\us{}\us{}int128} solves $128/186$ ($0$ GT errors; $87/139$ UNSAT, $41/47$ SAT) versus $125/186$ for \texttt{FE\us{}UPWARD} and $148/186$ for proof-free \texttt{nnenum} (including $8$ unique solves), and machine-checks two root plus one root-unprovable branched $6\times 50$ Lean proof.
+
+\begin{table}[htbp]
+\centering
+\caption{186-instance ACAS~Xu comparison ($5.0\,\mathrm{s}$ / $4{,}096$-box cap; GT: $139$ UNSAT $+$ $47$ SAT; $w_{\mathrm{bits}}=24$, $\varepsilon_{\mathrm{ONNX}}$ subtracted for our arms; Mean (s) is over all $186$ instances counting $5.0\,\mathrm{s}$ timeouts).}
+\label{tab:exp_v1}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} c L{1.00} c c c c c r @{}}
+\toprule
+\textbf{Mode} & \textbf{Verifier / Backend} & \textbf{U (/139)} & \textbf{S (/47)} & \textbf{Unk.} & \textbf{Err.} & \textbf{Solved} & \textbf{All Mean (s)} \\
+\midrule
+Root & \texttt{bf16 / fp16 / fp32\us{}root} (CUDA $\alpha$) & $16$ & $0$ & $170$ & $0$ & $16/186$ & $1.002$--$1.012$ \\
+Root & \texttt{triangle\us{}lp\us{}highs\us{}root} (Float LP) & $16$ & $0$ & $170$ & $0$ & $16/186$ & $0.2285$ \\
+Root & \texttt{outward\us{}fp64 / ours\us{}int128\us{}root} (C) & $16$ & $0$ & $170$ & $0$ & $16/186$ & $0.8656$ / $0.8677$ \\
+\midrule
+$5.0\,\mathrm{s}$ BaB & \texttt{outward\us{}fp64\us{}bab} (CPU $\alpha$/PGD+C) & $84$ & $41$ & $61$ & $0$ & $125/186$ & $2.4002$ \\
+$5.0\,\mathrm{s}$ BaB & \texttt{outward\us{}fp64\us{}gpu\us{}bab} (CUDA+C) & $83$ & $41$ & $62$ & $0$ & $124/186$ & $2.8481$ \\
+$5.0\,\mathrm{s}$ BaB & \texttt{ours\us{}gpu\us{}to\us{}int128\us{}bab} (CUDA+C) & $82$ & $41$ & $63$ & $0$ & $123/186$ & $2.8102$ \\
+$5.0\,\mathrm{s}$ BaB & \textbf{\texttt{ours\us{}cpu\us{}to\us{}int128\us{}bab} (CPU $\alpha$+C)} & \textbf{87} & \textbf{41} & \textbf{58} & \textbf{0} & \textbf{128/186} & \textbf{2.0900} \\
+\midrule
+Ext.\ $5.0\,\mathrm{s}$ & \texttt{nnenum~1.0.1} (1-proc CPU, no proof)~\cite{bak2021nnenum} & $106$ & $42$ & $38$ & $0$ & $148/186$ & $1.8002$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Figure_3.pdf}
+    \caption{\textbf{Panel~A:} ACAS~Xu 186-instance cactus curves comparing \texttt{ours\us{}cpu\us{}to\us{}int128\us{}bab} ($128/186$), CPU/GPU variants, and single-process external \texttt{nnenum~1.0.1} ($148/186$). \textbf{Panel~B:} CPU-matched per-property breakdown ($87/139$ UNSAT, $41/47$ SAT exact-rational witnesses, $0$ GT errors) and Lean $6\times 50$ proofs ($2$ root + $1$ root-unprovable branched proof).}
+    \label{fig:fig2}
+\end{figure}
+
+\subsection{RQ3 (5-Seed BaB Study) \& RQ4 (Exact-SMT Checking-Overhead Microbenchmark)}
+
+To overcome single-seed variance, we evaluate all five branching rules across \textbf{five disjoint cohorts of $40$ borderline $[4,16,16,2]$ MLPs ($200$ total networks}: $125$ PGD-estimated safe $+$ $75$ near-boundary unsafe, \texttt{max\us{}nodes=180}, \texttt{timeout=6.0~s}; Table~\ref{tab:exp_v3}, Fig.~\ref{fig:fig5}A). Following SAT/VNN-COMP conventions, we report both \textbf{PAR-1} (attributing actual visited nodes to solved instances and $1\times\mathrm{cap}=180$ to timed-out runs) and VNN-COMP-style \textbf{PAR-2} ($2\times\mathrm{cap}=360$ for timed-out runs). Across all $200$ networks, \texttt{countermodel\us{}lifting} ($45.60\%$ zero-score candidates resolved by interval width; mean $35.85$ vs.\ $36.64$ nodes on the $61$ mutually solved safe instances) achieves \textbf{exact solve-count and PAR parity} with top-4 0-step \texttt{fsb} ($144/200$ vs.\ $144/200$; PAR-1 $64.23$ vs.\ $64.39$; PAR-2 $114.64$ vs.\ $114.80$; paired two-sided Wilcoxon $p = 0.525$ across $38$ wins / $134$ ties / $28$ losses), while reducing total runtime by $9.0\%$ ($418.046\,\mathrm{s}$ vs.\ $459.211\,\mathrm{s}$; Wilcoxon $p = 4.67\times 10^{-6}$, rank-biserial $r_{\mathrm{rb}} = 0.373$, median paired time difference $-0.0153\,\mathrm{s}$ over $200$ runs [$128$ wins]; and $p = 2.45\times 10^{-5}$, $r_{\mathrm{rb}} = 0.435$, median difference $-0.0599\,\mathrm{s}$ over the $125$ safe-estimated runs [$88$ wins]). Decomposing total runtime into solved instances versus timeouts confirms that gains concentrate on solved trees ($80.124\,\mathrm{s}$ solved vs.\ $119.736\,\mathrm{s}$ [$-33.1\%$], alongside $337.922\,\mathrm{s}$ vs.\ $339.475\,\mathrm{s}$ timeout penalty) because one forward pass replaces eight child $\beta$-CROWN evaluations per split. Against \texttt{babsr}, \texttt{max\us{}width}, and \texttt{random\us{}unstable}, \texttt{countermodel\us{}lifting} improves both PAR-1 ($p \le 1.83\times 10^{-10}$) and runtime ($p \le 1.80\times 10^{-8}$), and exports a complete $6$-leaf \texttt{SplitBaBTree} certificate ($6.78\,\mathrm{s}$). Note that on Cohort~0 alone, \texttt{countermodel\us{}lifting} solved $31/40$ versus $27/40$ for \texttt{fsb}, underscoring why five-seed validation is essential. \textbf{RQ3 answer:} Dual-corner primal-gap branching matches top-4 0-step \texttt{fsb} solve power ($144/200$, $p = 0.525$) while cutting solved-tree runtime by $33.1\%$ ($p = 4.67\times 10^{-6}$ overall) without LP calls during split scoring.
+
+In \textbf{RQ4} (Table~\ref{tab:exp_v4}, Fig.~\ref{fig:fig5}B), we conduct a \textbf{Stage-2 checking-overhead and exact-equivalence microbenchmark} against complete rational \texttt{Z3~5.4.1} solving across $25$ pre-certified control cells and root-UNSAT ACAS~Xu queries ($0$ verdict disagreements). Rather than claiming speedup over complete SMT search from scratch on open queries---noting that Python AST build accounts for $91\%$--$96\%$ of 2D \texttt{Z3+CROWN} time and that \texttt{$\ge 165.6\times$} reflects $2/5$ \texttt{Z3+CROWN} timeouts on ACAS~Xu---Table~\ref{tab:exp_v4} leads with absolute single-query latencies alongside solver-only \texttt{s.check()} timings ($0.240$--$0.323\,\mathrm{ms}$ CPU control checks; $9.049\,\mathrm{ms}$ pure C kernel / $58.545\,\mathrm{ms}$ CPU end-to-end ACAS~Xu), relegating end-to-end ratios strictly to secondary context. \textbf{RQ4 answer:} Stage-2 checking agrees identically on all $25$ sanity queries while confirming sub-millisecond control leaf checking and $58.55\,\mathrm{ms}$ CPU ACAS~Xu verification latency alongside rational \texttt{Z3~5.4.1} search.
+
+\begin{table}[htbp]
+\centering
+\caption{Five-seed ReLU BaB ablation across $200$ borderline $[4,16,16,2]$ MLPs ($125$ safe-est $+$ $75$ unsafe, PAR-1 cap $180$, PAR-2 cap $360$; Wilcoxon two-sided $p$ vs.\ \texttt{countermodel\_lifting}).}
+\label{tab:exp_v3}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} L{1.22} c C{0.82} C{0.92} C{0.88} C{1.04} C{1.12} @{}}
+\toprule
+\textbf{Branching Rule} & \textbf{Solved (/200)} & \textbf{Safe / Fals.} & \textbf{Safe/Seed ($\mu \pm \sigma$)} & \textbf{PAR-1 / PAR-2} & \textbf{Time (s) [Solved+TO]} & \textbf{Wilcoxon $p$ (PAR-1 / Time)} \\
+\midrule
+\texttt{random\us{}unstable} & $98$ & $23 / 75$ & $4.6 \pm 1.14$ & $102.77$ / $194.57$ & $694.925$ [$78.6{+}616.3$] & $2.42\times 10^{-13}$ / $1.73\times 10^{-12}$ \\
+\texttt{max\us{}width} & $106$ & $31 / 75$ & $6.2 \pm 2.17$ & $95.78$ / $180.38$ & $649.843$ [$82.4{+}567.4$] & $1.81\times 10^{-12}$ / $6.30\times 10^{-11}$ \\
+\texttt{babsr} & $124$ & $49 / 75$ & $9.8 \pm 2.17$ & $85.53$ / $153.94$ & $570.742$ [$112.0{+}458.8$] & $1.83\times 10^{-10}$ / $1.80\times 10^{-8}$ \\
+\texttt{fsb} (\texttt{0-step, top-4}) & \textbf{144} & \textbf{69} / $75$ & \textbf{13.8} $\pm 1.10$ & $64.39$ / $114.80$ & $459.211$ [$119.7{+}339.5$] & $0.525$ (n.s.) / $4.67\times 10^{-6}$ \\
+\textbf{\texttt{countermodel\us{}lifting}} & \textbf{144} & \textbf{69} / $75$ & \textbf{13.8} $\pm 1.48$ & \textbf{64.23} / \textbf{114.64} & \textbf{418.046} [\textbf{80.1}$+$337.9] & --- ($45.60\%$ zero-score) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Stage-2 checking-overhead \& exact-equivalence sanity microbenchmark vs.\ \texttt{Z3~5.4.1} across $25$ pre-certified / root-UNSAT queries (Context Ratio compares checking against complete SMT solving from scratch and reflects $2/5$ Z3 timeouts on ACAS~Xu).}
+\label{tab:exp_v4}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} L{0.88} L{0.98} L{1.08} L{1.08} L{0.98} @{}}
+\toprule
+\textbf{Family ($n=5$)} & \textbf{Ours Latency} (CPU / GPU / C) & \textbf{Vanilla Z3} (Solved; E2E [Solve]) & \textbf{Z3+CROWN} (Solved; E2E [Solve]) & \textbf{Context Ratio} (Z3+C / Van.) \\
+\midrule
+\texttt{Pendulum\us{}2D} & \textbf{0.268\,ms} CPU & $5/5$; $0.3539\,\mathrm{s}$ [$0.2717\,\mathrm{s}$] & $5/5$; $0.0754\,\mathrm{s}$ [$0.0028\,\mathrm{s}$] & \mbox{281.4$\times$} / \mbox{1{,}320.7$\times$} \\
+\texttt{PathTracking\us{}2D} & \textbf{0.323\,ms} CPU & $5/5$; $0.5933\,\mathrm{s}$ [$0.5422\,\mathrm{s}$] & $5/5$; $0.0499\,\mathrm{s}$ [$0.0046\,\mathrm{s}$] & \mbox{154.7$\times$} / \mbox{1{,}839.2$\times$} \\
+\texttt{CartPole\us{}4D} & \textbf{0.240\,ms} CPU & $5/5$; $0.6286\,\mathrm{s}$ [$0.6093\,\mathrm{s}$] & $5/5$; $0.1712\,\mathrm{s}$ [$0.1515\,\mathrm{s}$] & \mbox{712.2$\times$} / \mbox{2{,}614.8$\times$} \\
+\texttt{Quadrotor\us{}6D} & \textbf{0.263\,ms} CPU & $5/5$; $0.1709\,\mathrm{s}$ [$0.1487\,\mathrm{s}$] & $5/5$; $0.0638\,\mathrm{s}$ [$0.0430\,\mathrm{s}$] & \mbox{242.3$\times$} / \mbox{648.7$\times$} \\
+\texttt{ACASXu\us{}6x50} & \textbf{58.545\,ms} CPU; $217.377\,\mathrm{ms}$ GPU ($9.049\,\mathrm{ms}$ C) & $0/5$ ($5$ TO); $15.4328\,\mathrm{s}$ [$14.0004\,\mathrm{s}$] & $3/5$ ($2$ TO); $9.6962\,\mathrm{s}$ [$8.1321\,\mathrm{s}$] & \mbox{$\ge 165.6\times$} CPU ($2$ TO) / \mbox{$\ge 263.6\times$} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Figure_4.pdf}
+    \caption{\textbf{Panel~A:} Five-seed BaB comparison across $N=200$ MLPs showing solved counts, \texttt{PAR-1} node averages ($\mathrm{max\_nodes}=180$), and total runtime ($p=4.67\times 10^{-6}$ vs.\ \texttt{fsb}). \textbf{Panel~B:} Single-query Stage-2 checking overhead vs.\ exact rational \texttt{Z3~5.4.1} (\texttt{TO} indicates timed-out queries out of $5$).}
+    \label{fig:fig5}
+\end{figure}
+
+\subsection{RQ5: 2D Control Certificates \& 4D/6D C Scalability Stress Tests}
+
+Table~\ref{tab:control} summarizes our discrete-time control and autonomous barrier benchmarks (Fig.~\ref{fig:fig3} and Fig.~\ref{fig:fig4}). To ensure exact accounting:
+(1)~In Table~\ref{tab:control}, ``$V{:}~40,\; \mathrm{Ctrl}{:}~24,\; 9.16\%~\mathrm{sat}$'' reports distinct hidden-layer ReLU activation signatures reached across certified cells in $V$ and $\mathrm{Ctrl}$ plus actuator saturation fraction. Exact bit-widths are $(B_{\mathrm{work}}, B_a, B_\lambda, B_{\mathrm{dyn}}) = (18, 14, 10, 18)$ ($D = 2^{B_{\mathrm{work}} + B_a + B_{\mathrm{dyn}}} = 2^{50}$) in C1/C2A and $(20, 16, 12, 20)$ ($D = 2^{56}$) in C3/C4; because the C kernel stores the integer \emph{half-margin} $m_{\mathrm{int}} = \lfloor (-\mathrm{max\_diff\_int} - 1)/2 \rfloor$, normalizing by $D$ ($3.717\times 10^{-4}$ in C1, $2.417\times 10^{-5}$ in C2A, $8.056\times 10^{-8}$ in C3, $1.246\times 10^{-6}$ in C4) matches $\tfrac{1}{2}|\max \Delta V|$ identically ($(2m_{\mathrm{int}}+1)/D \approx |\max \Delta V|$).
+(2)~For Pendulum, the outer Lean \texttt{VerifiedDyadicTree} covers $288$ interior coupled leaves $+$ $32$ outside-ROA leaves $= 320$ outer Lean leaves (matching Fig.~\ref{fig:fig3}A), while $6$ equilibrium-ball cells inside $[-r_{\mathrm{eq}}, r_{\mathrm{eq}}]^2$ verified in C bring total C cells to $326$; Dubins likewise reconciles $230 + 33 = 263$ outer Lean leaves plus $20$ equilibrium cells $= 283$ C cells. For C2B (\texttt{optCtrl = none}), ``Safe $186 + 120 = 306$'' denotes $186$ interior barrier-invariance leaves plus $120$ outside-safe leaves (all $306$ verified in Lean's \texttt{DyadicCBFTree}), and ``Obs $371 + 428 = 799$'' denotes $371$ obstacle-interior leaves (verified in Lean's \texttt{DyadicObsTree}) plus $428$ geometric outside-obstacle cells ($0$ uncertified).
+(3)~While 2D Pendulum, Dubins, and the autonomous Hopf neural barrier (\texttt{optCtrl = none}) certify trained networks end-to-end in full Lean~4 trees, 4D CartPole ($\mathrm{dt}=1/12$, trained $V$ paired with an explicitly constructed skip-LQR ReLU controller) and 6D PVTOL (purely analytical synthesis on compact $|\theta| \le 0.0150\,\mathrm{rad}$ where $\sin$ nonlinearity is $\le 5.6\times 10^{-7}$) serve specifically as \textbf{C-verifier scalability stress tests with local Lean refinement}: Lean verifies the equilibrium boxes ($0.39\%$ and $0.024\%$ of the modal domain---needing $125$ kd-leaves in 4D for trained nonlinear $V$'s \texttt{one\_step\_roa\_containment} vs.\ $1$ root leaf in 6D for smooth analytical \texttt{self\_invariance\_of\_eq\_ball}) plus the \textbf{$16$ lowest-margin boundary cells} selected deterministically by sorting all C-verified coupled leaves ascending by $m_{\mathrm{int}}$ and exporting their complete sibling-covering \texttt{CellSubtree} theorems rather than full composed 4D/6D outer trees. \textbf{RQ5 answer:} Coupled linear-form composition certifies full bounded 2D neural control and autonomous barrier domains in Lean~4 and scales C integer checking to $30{,}749$ (4D) and $9{,}479$ (6D) cells with deterministic worst-margin boundary refinements.
+
+\begin{table}[htbp]
+\centering
+\caption{Bounded-domain discrete-time control \& autonomous barrier results ($0$ fallbacks, $0$ \texttt{sorryAx}; min half-margin scaled by $D = 2^{50}$ in C1/C2A and $D = 2^{56}$ in C3/C4; C2B runtime not logged separately from C2A).}
+\label{tab:control}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} L{0.82} L{1.06} L{0.98} L{0.92} L{0.90} L{1.32} @{}}
+\toprule
+\textbf{Benchmark} & \textbf{Models \& Synthesis} & \textbf{Terminal Cells \& C Cover} & \textbf{Max $\Delta V$ \& Act.\ Signatures} & \textbf{Min Half-Margin (Norm. / Int) \& C Time} & \textbf{Machine-Checked Lean~4 Scope} \\
+\midrule
+\textbf{C1: Pendulum} (2D) & $V$:[2,16,16,1], Ctrl:[2,12,2,1], $w=11$, trained & $288$ leaf / $6$ eq / $32$ out ($326$, $100\%$) & $-7.433\times 10^{-4}$; $V$: $40$, Ctrl: $24$, $9.16\%$ sat & $3.717\times 10^{-4}$ ($4.185\times 10^{11}$); \textbf{0.5026\,s} & Full $320$-leaf outer tree $+$ eqLeaf $+$ \texttt{origin\us{}in\us{}roa} ($209.04\,\mathrm{s}$, $12$ shards) \\
+\textbf{C2A: Dubins} (2D) & $V$:[2,12,12,1], Ctrl:[2,8,2,1], $w=11$, trained & $230$ leaf / $20$ eq / $33$ out ($283$, $100\%$) & $-4.833\times 10^{-5}$; $V$: $26$, Ctrl: $19$, $18.55\%$ sat & $2.417\times 10^{-5}$ ($2.721\times 10^{10}$); \textbf{0.5298\,s} & Full $263$-leaf outer tree $+$ eqLeaf $+$ \texttt{origin\us{}in\us{}roa} ($116.65\,\mathrm{s}$, $12$ shards) \\
+\textbf{C2B: Auton.\ Barrier} (2D) & $H$:[2,16,16,1], $w=11$, \texttt{optCtrl=none}, Hopf & Safe $186{+}120{=}306$; Obs $371{+}428{=}799$ & Autonomous $h(x^{+}) \ge$ $0.625\,h(x)$ & --- & Full $306$ Safe $+$ $371$ Obs leaves $+$ \texttt{safe\us{}point\us{}nonempty} ($249.43\,\mathrm{s}$) \\
+\textbf{C3: CartPole} (4D stress) & $V$:[4,10,1] (trained); Ctrl:[4,3,2,1] (hand skip-LQR) & $25{,}129$ leaf / $16$ eq / $5{,}604$ out ($30{,}749$, $100\%$ C) & $-1.611\times 10^{-7}$; $V$: $134$, Ctrl: $3$, $7.11\%$ sat & $8.056\times 10^{-8}$ ($5.805\times 10^{9}$); \textbf{350.14\,s} & $125$-leaf \texttt{EqBallTree} ($0.39\%$ vol.) $+$ $16$ lowest-margin \texttt{CellSubtree}s ($36$ leaves, $105.88\,\mathrm{s}$; no outer thm) \\
+\textbf{C4: PVTOL} (6D stress) & $V$:[6,14,1], Ctrl:[6,4,4,2] (analytic, no training) & $9{,}415$ leaf / $64$ eq / $0$ out ($9{,}479$, $100\%$ C) & $-2.492\times 10^{-6}$; $V$: $124$, Ctrl: $5$, $8.19\%$ sat & $1.246\times 10^{-6}$ ($8.979\times 10^{10}$); \textbf{133.51\,s} & $1$-leaf \texttt{EqBallTree} ($0.024\%$ vol.) $+$ $16$ lowest-margin \texttt{CellSubtree}s ($138$ leaves, $118.91\,\mathrm{s}$; no outer thm) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Figure_5.pdf}
+    \caption{Full 2D partitions verified end-to-end in Lean~4. \textbf{Panel~A:} Inverted Pendulum ($288$ interior coupled $+ 32$ outside-ROA $= 320$ Lean outer leaves). \textbf{Panel~B:} Dubins Path-Tracking ROA ($230 + 33 = 263$ Lean outer leaves). \textbf{Panel~C:} Autonomous neural barrier certificate (\texttt{optCtrl = none}) over the Hopf limit cycle ($r=1$) avoiding the central obstacle.}
+    \label{fig:fig3}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Figure_6.pdf}
+    \caption{4D/6D modal partitions (projections of $3{,}416$-cell 4D and $3{,}464$-cell 6D visualization samples). Green patches show C-tree \texttt{eqBall} cells bounded by dashed \texttt{eqBall} projections ($0.39\%$ / $0.024\%$ of modal domain, checked separately in Lean); remaining outer leaves verify in C \texttt{\us{}\us{}int128} $+$ Python envelopes.}
+    \label{fig:fig4}
+\end{figure}
+
+\FloatBarrier
+%% ============================================================================
+\section{Threats to Validity and Engineering Guidelines}
+\label{sec:threats}
+
+\subsection{Threats to Validity}
+
+\paragraph{Internal Validity}
+Five-seed BaB evaluation (\textbf{RQ3}) mitigates single-seed variance (demonstrating that Cohort~0's $31$ vs.\ $27$ gap disappears over $200$ instances), whereas our ACAS~Xu sweep (\textbf{RQ2}) compares single runs on one workstation (Intel Core i7-10750H, RTX~3060, Windows~10), making the $+3$ solve margin ($128$ vs.\ $125$) sensitive to run-to-run timing jitter near the $5.0\,\mathrm{s}$ cutoff. Critically, because unverified Python ONNX parsing and $\varepsilon_{\mathrm{ONNX}}$ bound computation sit inside the external TCB, an underestimated perturbation bound would render downstream ONNX \texttt{UNSAT} verdicts unsound; we mitigate this risk via an independent pure-\texttt{Fraction} audit over $185$ boxes ($0$ underestimates). Similarly, where Lean does not execute ($183/186$ ACAS~Xu instances, outer 4D/6D cells), soundness rests on our Stage-2 C/Python kernel ($10{,}000$-case differentially fuzzed with $0$ mismatches).
+
+\paragraph{Construct Validity}
+The floating-point unsoundness stress suite (\textbf{RQ1}) is a constructive worst-case selection ($10$ of $55$ \texttt{FP32} cancellation attempts chosen with $\mathrm{lb}_{32} > 0$ across $26$ distinct unsafe MLPs), whereas realistic uncropped ACAS~Xu root bounds exhibited zero float false positives. In \textbf{RQ4}, Python AST construction dominates $91\%$--$96\%$ of 2D \texttt{Z3+CROWN} latency and $2/5$ ACAS~Xu queries time out, so the benchmark isolates single-query checking overhead and exact equivalence rather than competing with complete SMT solving on open queries. On control benchmarks (\textbf{RQ5}), the 2D barrier verifies an autonomous limit cycle (\texttt{optCtrl = none}); 4D CartPole uses a hand-built skip-LQR controller; 6D PVTOL uses purely analytical synthesis on a compact small-angle domain ($|\theta| \le 0.0150\,\mathrm{rad}$); and 4D/6D Lean proofs cover equilibrium boxes plus $16$ lowest-margin boundary \texttt{CellSubtree}s without a composed outer Lean ROA theorem.
+
+\paragraph{External Validity}
+Our ACAS~Xu comparison enforces a tight $5.0\,\mathrm{s}$ / $4{,}096$-box budget against both internal backends and single-process \texttt{nnenum~1.0.1} ($148/186$) rather than official full-timeout VNN-COMP runs ($\sim 500\,\mathrm{s}$, where tuned complete verifiers reach $186/186$~\cite{brix2023vnncomp}). Notice that $4$ of our $6$ missed \texttt{SAT} queries (\texttt{prop\us{}2}) fail when Stage-1 PGD falsification misses and BaB times out after $258$ boxes, whereas \texttt{nnenum} recovers LP-guided counterexamples. At the implementation level, native \texttt{\us{}\us{}int128} targets 64-bit GCC/Clang toolchains (requiring Python \texttt{BigInt} fallback on MSVC or 32-bit targets), and the architecture intentionally focuses on compact feedforward ReLU MLPs ($10^2$--$10^3$ neurons) rather than large convolutional or Transformer architectures.
+
+\subsection{Actionable Engineering Guidelines for Certifying Verifiers}
+
+\begin{enumerate}
+    \item \textbf{Enforce a Strict de~Bruijn Search-vs.-Check Boundary:} Never trust Stage-1 relaxation bounds or split intervals; recompute all layerwise intervals in Stage~2 from validated root domain bounds ($x_{\mathrm{lo}} \le x_{\mathrm{hi}}$), treating empty split intersections ($u < l$, \texttt{RC\us{}INFEASIBLE}) as vacuously certified while guarding integer shifts/accumulators (\texttt{RC\us{}OVERFLOW}) and allocations (\texttt{RC\us{}OOM}).
+    \item \textbf{Treat Directed-Rounding \texttt{FP64} as Toolchain-Fragile:} Always compile directed-rounding C kernels with \texttt{-frounding-math -fno-fast-math}, pair startup self-tests with runtime FTZ/DAZ subnormal checks (\texttt{DBL\_MIN * 0.5 > 0.0}), and disallow FMA contraction across builds---or adopt fixed-point integer kernels whenever bit-exact determinism or Lean proof export is required.
+    \item \textbf{Shard Monolithic \texttt{by decide} Certificates Structurally:} Decomposing $6\times 50$ ACAS~Xu hidden layers into 5-neuron slices glued via \texttt{checkNeuronList\us{}append} reduces elaboration from $>38\,\mathrm{min}$ timeouts to $324.605\,\mathrm{s}$ cold for root pairs (and $822.89\,\mathrm{s}$ across all four root+branched boxes) without invoking \texttt{native\us{}decide}.
+    \item \textbf{Bridge Block-Quantized and Per-Operation Proof Granularity Explicitly:} When Stage-2 C envelopes quantize once per dynamics block ($B_{\mathrm{dyn}} = 20$) while formal trace checkers round per primitive operation ($30$ ops in 4D, $31$ in 6D), apply sibling-covering \texttt{CellSubtree} BFS bisection ($36$ and $138$ leaves) to close gap margins without dropping uncertified siblings.
+\end{enumerate}
+
+\FloatBarrier
+%% ============================================================================
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+Separating untrusted heuristic search from an overflow- and allocation-guarded C \texttt{\us{}\us{}int128} checker ($10{,}000$ differential fuzz cases $+$ $200$ forced overflow tests, $185$-box independent \texttt{Fraction} $\varepsilon_{\mathrm{ONNX}}$ cross-check, $0$ mismatches) and a standalone zero-Mathlib Lean~4 kernel eliminates constructive floating-point exploits and compiler/FMA drift while surpassing single-mode \texttt{FE\us{}UPWARD} FP64 runtime parity ($128/186$ vs.\ $125/186$ ACAS~Xu solved in $5.0\,\mathrm{s}$, $0$ VNN-COMP ground-truth errors), achieving $86.5\%$ of proof-free \texttt{nnenum}'s solve count ($148/186$) with $8$ unique solves, and certifying two root plus one root-unprovable branched $6\times 50$ ACAS~Xu Lean proof, a multi-split BaB tree backed by five-seed statistical testing ($-33.1\%$ solved-tree runtime), complete end-to-end 2D nonlinear neural control and autonomous barrier trees in Lean~4, and 4D/6D C scalability covers paired with worst-margin Lean boundary refinement. Future work includes scaling complete Lean tree export to deeper ACAS~Xu BaB trees and full-timeout VNN-COMP runs, proving Lemma~1 and Taylor remainders inside Lean, composing 4D/6D outer trees natively, and providing portable 64-bit limb emulation across non-GCC/32-bit toolchains.
+
+%% ============================================================================
+\section*{CRediT Authorship Contribution Statement}
+\textbf{Anas Hajbi:} Conceptualization, Methodology, Software, Formal analysis, Validation, Investigation, Visualization, Writing -- original draft, Writing -- review \& editing.
+
+\section*{Funding}
+This research received no external grant funding and was supported using institutional computing resources at Mohammed VI Polytechnic University (UM6P).
+
+\section*{Declaration of Competing Interest}
+The author declares that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Declaration of Generative AI and AI-Assisted Technologies in the Manuscript Preparation Process}
+During the preparation of this work the author used Claude (\texttt{claude-opus-5-5} via Claude Code CLI) and Antigravity AI coding/review assistants for software engineering support, automated code auditing, figure refinement, and LaTeX formatting. After using these tools, the author reviewed, verified, executed, and validated all C/Python code, benchmarks, Lean proofs, and manuscript text and takes full responsibility for the content of the published article.
+
+\section*{Data Availability}
+All C kernels, Python verifiers, build scripts (\texttt{build\us{}kernels.ps1}, \texttt{requirements.txt}, \texttt{README.md}), Lean~\texttt{v4.36.0} sources, experiment scripts (\texttt{exp\us{}*.py}), and CSV/JSON audit logs (including all $606$ Lean build targets, $10{,}000$-case TCB fuzz/$\varepsilon_{\mathrm{ONNX}}$ logs, \texttt{nnenum} / ground-truth comparison logs, $200$-MLP multi-seed logs, and determinism profiles) are included in the self-contained replication bundle accompanying this submission for peer review and will be linked via a permanent Zenodo archival DOI upon repository deposit.
+
+\section*{Vitae}
+\noindent\textbf{Anas Hajbi} is affiliated with the College of Computing at Mohammed VI Polytechnic University (UM6P), Benguerir, Morocco. His research interests focus on trustworthy systems software, formal verification of neural-network-controlled cyber-physical systems, certifying algorithms, fixed-point numerical soundness, and interactive theorem proving in Lean~4.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}
