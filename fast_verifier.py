@@ -503,7 +503,7 @@ def _exact_int_verify_py_beta(
     x_lo_b = [int(v) << shift_x for v in x_lo_int]
     x_hi_b = [int(v) << shift_x for v in x_hi_int]
     if any(a > b for a, b in zip(x_lo_b, x_hi_b)):
-        return {"infeasible": True, "lb_int": 1 << 120, "lb_float": 1e30, "certified_gt0": True, "used_fallback": True}
+        raise ValueError("Inverted root input box: x_lo > x_hi")
 
     def shift_val(v: int, sh: int) -> int:
         return (v << sh) if sh >= 0 else (v >> (-sh))
@@ -783,6 +783,8 @@ def exact_int_verify_fast(
     total_bits = B_a + B_work
     if rc == -3:
         raise MemoryError("int_verify_linear_bounds_beta_c OOM")
+    if rc == -1:
+        raise ValueError("int_verify_linear_bounds_beta_c invalid arguments or inverted root box (x_lo > x_hi)")
     if rc == 1:
         return {
             "infeasible": True,
@@ -1005,7 +1007,9 @@ def outward_fp64_verify(
         out_Au.ctypes.data_as(_c_dbl_p),
     )
     if rc == -3:
-        raise MemoryError("int_verify_linear_bounds_beta_c OOM")
+        raise MemoryError("outward_fp64_verify OOM")
+    if rc == -1:
+        raise ValueError("outward_fp64_verify invalid arguments or inverted root box (x_lo > x_hi)")
     if rc == 1:
         return {"infeasible": True, "lb": 1e30, "d_lo": 0.0, "A_lo": out_Al, "A_hi": out_Au, "certified_gt0": True}
     return {

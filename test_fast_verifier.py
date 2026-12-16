@@ -127,7 +127,18 @@ def test_c_int128_bit_exact():
     ]:
         out_bad = fv.outward_fp64_verify(fv_m, bad_lo, bad_hi, np.array([1.0, -1.0]))
         assert out_bad["infeasible"] is False and not (out_bad["lb"] > 0.0)
-    print("  PASS overflow & inf/nan guards cleanly trigger fallback without false infeasibility!")
+    # Regression test: inverted root box (x_lo > x_hi) must raise ValueError, NOT return RC_INFEASIBLE
+    for fn_inv, args_inv in [
+        (fv.exact_int_verify_fast, (fv_m, [5, 0, 0], [1, 1, 1], 10, [1, -1])),
+        (fv._exact_int_verify_py_beta, (fv_m, [5, 0, 0], [1, 1, 1], 10, [1, -1])),
+        (fv.outward_fp64_verify, (fv_m, np.array([5.0, 0.0, 0.0]), np.array([1.0, 1.0, 1.0]), np.array([1.0, -1.0]))),
+    ]:
+        try:
+            fn_inv(*args_inv)
+            raise AssertionError(f"Expected ValueError on inverted root box in {fn_inv.__name__}")
+        except ValueError:
+            pass
+    print("  PASS overflow, inf/nan, and inverted-root-box guards operate without false infeasibility!")
 
 
 def test_batch_outward_highs_and_gpu():

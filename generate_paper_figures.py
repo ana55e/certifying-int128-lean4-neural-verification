@@ -98,8 +98,8 @@ plt.rcParams.update({
 
 def make_fig0():
     """Draw Three-Stage Untrusted Search -> C __int128 -> Zero-Mathlib Lean 4 Architecture."""
-    fig, ax = plt.subplots(figsize=(9.8, 4.35), dpi=300)
-    ax.set_xlim(0, 100)
+    fig, ax = plt.subplots(figsize=(10.6, 4.15), dpi=300)
+    ax.set_xlim(0, 106)
     ax.set_ylim(0, 46.5)
     ax.axis("off")
 
@@ -116,15 +116,15 @@ def make_fig0():
         )
         ax.add_patch(hdr)
         ax.text(x + w / 2, y + h - hdr_h / 2 + 0.05, title, ha="center", va="center",
-                fontsize=9.4, fontweight="bold", color="white", zorder=4)
+                fontsize=8.8, fontweight="bold", color="white", zorder=4)
         body_y = y + h - hdr_h - 1.3
         for idx, line in enumerate(lines):
-            ax.text(x + 0.75, body_y - idx * 3.35, line, ha="left", va="top",
-                    fontsize=8.6, color="#1b2631", zorder=4)
+            ax.text(x + 0.70, body_y - idx * 3.35, line, ha="left", va="top",
+                    fontsize=7.8, color="#1b2631", zorder=4)
 
     # Stage 1: Untrusted Search
     draw_box(
-        0.6, 13.6, 27.4, 26.4,
+        0.6, 13.6, 29.2, 26.4,
         "STAGE 1: Heuristic Search",
         [
             "• CPU/GPU α,β-CROWN hints",
@@ -138,20 +138,20 @@ def make_fig0():
     )
 
     # Dashed certifying boundary (de Bruijn criterion)
-    ax.plot([29.8, 29.8], [10.8, 42.0], ls="--", lw=1.7, color="#c0392b", zorder=5)
-    ax.text(29.8, 42.7, "Certifying Boundary (de Bruijn)\n(Hints: α, β, splits, x*)",
-            ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#922b21")
+    ax.plot([31.6, 31.6], [13.2, 42.0], ls="--", lw=1.7, color="#c0392b", zorder=5)
+    ax.text(31.6, 42.7, "Certifying Boundary (de Bruijn)\n(Hints: α, β, splits, x*)",
+            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#922b21")
 
     # Stage 2: Guarded C __int128 Kernel
     draw_box(
-        31.8, 13.6, 30.2, 26.4,
+        33.6, 13.6, 32.4, 26.4,
         "STAGE 2: Exact C __int128",
         [
             "• fast_int_kernel.c (-O3)",
-            "  Grid: 2^(-w,-B_work,-B_lam,-B_a)",
+            "  Dyadic grid (B_w, B_work, B_lam, B_a)",
             "• Floor div (→ -∞) & chord",
             "• Guards: RC_OVERFLOW (-2),",
-            "  RC_OOM (-3)",
+            "  RC_OOM (-3), RC_BAD_ARGS (-1)",
             "• Parity: single FE_UPWARD FP64",
         ],
         fc="#eafaf1", ec="#1e8449", title_fc="#1e8449",
@@ -159,7 +159,7 @@ def make_fig0():
 
     # Stage 3: Zero-Mathlib Lean 4 Kernel
     draw_box(
-        66.2, 13.6, 33.2, 26.4,
+        70.2, 13.6, 35.2, 26.4,
         "STAGE 3: Lean v4.36.0 Kernel",
         [
             "• Unreduced Frac (den:Int, >0)",
@@ -167,49 +167,50 @@ def make_fig0():
             "• Control: PlantProgram, deg-5/4",
             "  trigOracle, CellSubtree, EqBall",
             "• Witnesses: origin, safe point",
-            "• 606 jobs, 57 thms, 0 sorryAx",
+            "• 57 audited thms, 0 sorryAx",
         ],
         fc="#ebf5fb", ec="#1f618d", title_fc="#1f618d",
     )
 
     # Prominent arrows
-    ax.annotate("", xy=(31.3, 26.8), xytext=(28.5, 26.8),
+    ax.annotate("", xy=(33.1, 26.8), xytext=(30.3, 26.8),
                 arrowprops=dict(arrowstyle="->,head_width=0.35,head_length=0.45", lw=2.0, color="#922b21"), zorder=6)
-    ax.annotate("", xy=(65.7, 26.8), xytext=(62.5, 26.8),
+    ax.annotate("", xy=(69.7, 26.8), xytext=(66.5, 26.8),
                 arrowprops=dict(arrowstyle="->,head_width=0.38,head_length=0.55", lw=2.2, color="#1f618d"), zorder=6)
 
     # Bottom pills (ample clearance from top stage boxes)
     fb_box = patches.FancyBboxPatch(
-        (31.8, 1.2), 30.2, 8.0, boxstyle="round,pad=0.4,rounding_size=0.8",
+        (33.6, 1.2), 32.4, 8.0, boxstyle="round,pad=0.4,rounding_size=0.8",
         facecolor="#f5eef8", edgecolor="#7d3c98", linewidth=1.2, zorder=2,
     )
     ax.add_patch(fb_box)
-    ax.text(46.9, 5.2,
+    ax.text(49.8, 5.2,
             "Python BigInt Fallback\nExact arbitrary-precision mirror\n(0 production fallbacks)",
-            ha="center", va="center", fontsize=8.3, color="#4a235a", zorder=4)
-    ax.annotate("", xy=(46.9, 9.7), xytext=(46.9, 13.1),
+            ha="center", va="center", fontsize=7.6, color="#4a235a", zorder=4)
+    ax.annotate("", xy=(49.8, 9.7), xytext=(49.8, 13.1),
                 arrowprops=dict(arrowstyle="<->", lw=1.4, color="#7d3c98"), zorder=6)
 
     tcb_box = patches.FancyBboxPatch(
-        (0.6, 1.2), 27.4, 8.0, boxstyle="round,pad=0.4,rounding_size=0.8",
+        (0.6, 1.2), 29.2, 8.0, boxstyle="round,pad=0.4,rounding_size=0.8",
         facecolor="#fdfefe", edgecolor="#566573", linewidth=1.1, ls=":", zorder=2,
     )
     ax.add_patch(tcb_box)
-    ax.text(14.3, 5.2,
+    ax.text(15.2, 5.2,
             "Front-End TCB\nFraction VNNLIB, eps_onnx,\nexact-rational SAT check",
-            ha="center", va="center", fontsize=8.4, color="#2c3e50", zorder=4)
-    ax.annotate("", xy=(31.3, 15.6), xytext=(25.5, 9.7),
+            ha="center", va="center", fontsize=7.6, color="#2c3e50", zorder=4)
+    ax.plot([15.2, 15.2, 37.5], [9.7, 11.4, 11.4], ls=":", lw=1.2, color="#566573", zorder=5)
+    ax.annotate("", xy=(37.5, 13.1), xytext=(37.5, 11.4),
                 arrowprops=dict(arrowstyle="->", ls=":", lw=1.2, color="#566573"), zorder=5)
 
     ext_box = patches.FancyBboxPatch(
-        (66.2, 1.2), 33.2, 8.0, boxstyle="round,pad=0.4,rounding_size=0.8",
+        (70.2, 1.2), 35.2, 8.0, boxstyle="round,pad=0.4,rounding_size=0.8",
         facecolor="#fdfefe", edgecolor="#566573", linewidth=1.1, ls=":", zorder=2,
     )
     ax.add_patch(ext_box)
-    ax.text(82.8, 5.2,
-            "External Kernel & Modeling TCB\nFrac→R ODE/trig lift, GMP Nat,\nPlantProgram & 4D/6D C outer leaves",
-            ha="center", va="center", fontsize=8.4, color="#2c3e50", zorder=4)
-    ax.annotate("", xy=(82.8, 13.1), xytext=(82.8, 9.7),
+    ax.text(87.8, 5.2,
+            "External Kernel & Modeling TCB\nFrac→R ODE/trig lift, GMP Nat,\nPlantProgram & 4D/6D C outer trees",
+            ha="center", va="center", fontsize=7.6, color="#2c3e50", zorder=4)
+    ax.annotate("", xy=(87.8, 13.1), xytext=(87.8, 9.7),
                 arrowprops=dict(arrowstyle="->", ls=":", lw=1.2, color="#566573"), zorder=5)
 
     _save_both(fig, "fig0_architecture_pipeline")
@@ -235,7 +236,7 @@ def make_fig1():
     b1 = ax1.bar(x - w / 2, fps, width=w, color="#c0392b",
                  edgecolor="black", linewidth=0.7, label="Finite False Pos. (/35)")
     b2 = ax1.bar(x + w / 2, tps, width=w, color="#95a5a6", alpha=0.85, hatch="//",
-                 edgecolor="black", linewidth=0.7, label="True Positives (/5)")
+                 edgecolor="black", linewidth=0.7, label="Safe Verified (/5)")
     for rect, val in zip(b1, fps):
         ax1.text(rect.get_x() + rect.get_width() / 2, val + 0.35, f"{val}",
                  ha="center", va="bottom", fontweight="bold", fontsize=9.2)
@@ -244,24 +245,24 @@ def make_fig1():
                  ha="center", va="bottom", fontsize=9.2)
     if fp16_nans > 0:
         ax1.text(1.0, max(fps[1], tps[1]) + 2.1, f"+{fp16_nans} NaN", ha="center", va="bottom",
-                 fontsize=8.8, fontweight="bold", color="#4d5656",
+                 fontsize=8.5, fontweight="bold", color="#4d5656",
                  bbox=dict(boxstyle="round,pad=0.16", fc="#f4f6f7", ec="#95a5a6", lw=0.6))
     ax1.set_xticks(x)
     ax1.set_xticklabels(names)
-    ax1.set_ylim(0, 22.5)
+    ax1.set_ylim(0, 24.5)
     ax1.set_ylabel("Claim Count")
     ax1.set_title("A. Shared-α64 Stress Test (40 CPU Cases)")
     ax1.legend(loc="upper center", bbox_to_anchor=(0.48, -0.20), ncol=2, fontsize=8.6, frameon=True)
     ax1.annotate("10/10 FP32 cancel.\nconstructed exploits",
-                 xy=(2 - w / 2, fps[2] + 1.8), xytext=(2.45, 17.8),
+                 xy=(2 - w / 2, fps[2] + 1.6), xytext=(2.48, 15.6),
                  arrowprops=dict(arrowstyle="->", color="#c0392b", lw=1.2),
-                 ha="center", fontsize=8.8, color="#922b21",
+                 ha="center", fontsize=8.0, color="#922b21",
                  bbox=dict(boxstyle="round,pad=0.22", fc="#fadbd8", ec="#c0392b", lw=0.7))
     inv_u = pa.get("unsplit_hi_lt_lo_inversions", {})
     if inv_u:
-        ax1.text(0.98, 0.96,
+        ax1.text(0.98, 0.97,
                  f"u<l inv: BF16={inv_u.get('bfloat16', 0)}, FP16={inv_u.get('float16', 0)}",
-                 transform=ax1.transAxes, ha="right", va="top", fontsize=8.7,
+                 transform=ax1.transAxes, ha="right", va="top", fontsize=8.1,
                  bbox=dict(boxstyle="round,pad=0.2", fc="#f8f9f9", ec="#bdc3c7", lw=0.6))
 
     # Panel B: Bit-Width Ablation with distinct non-colliding colors and visible right spine
@@ -283,14 +284,14 @@ def make_fig1():
     ax2_r.semilogy(bws, [r["py_bigint_ms"] for r in acas_rows], "x-.", color="#8e44ad", lw=1.6, markersize=5, label="Python BigInt ms (6x50)")
     ax2_r.set_ylabel("1-Thread Latency (ms)", color="#1e8449")
     ax2_r.tick_params(axis="y", colors="#1e8449", direction="out", pad=3)
-    ax2_r.set_ylim(5, 8000)
+    ax2_r.set_ylim(5, 14000)
 
     for r in acas_rows:
         if r["used_fallback"]:
             ax2_r.scatter([r["B_work"]], [r["c_int128_ms"]], s=100, facecolors="none", edgecolors="red", lw=1.8, zorder=6)
             ax2_r.annotate(f"PyBigInt Fallback\n{r['c_int128_ms']:.0f} ms",
                            xy=(r["B_work"], r["c_int128_ms"]),
-                           xytext=(r["B_work"] - 26, 260.0),
+                           xytext=(48, 3200.0),
                            arrowprops=dict(arrowstyle="->", color="red", lw=1.2), fontsize=8.8, color="darkred",
                            bbox=dict(boxstyle="round,pad=0.2", fc="#fdebd0", ec="red", lw=0.7))
 
@@ -387,7 +388,7 @@ def make_fig2():
     ax2.set_ylabel("Instances")
     ov = summary["onnx_validation"]
     err_str = re.sub(r"e-0(\d)", r"e-\1", f"{ov['max_abs_err']:.0e}")
-    ax2.set_title(f"B. CPU-Matched Per-Property Split (MaxErr {err_str})")
+    ax2.set_title(f"B. CPU-Matched Per-Property Split (Quant. Err ≤ {err_str})")
     ax2.legend(loc="upper center", bbox_to_anchor=(0.50, -0.20), ncol=2, fontsize=8.5, frameon=True)
 
     lean_info = summary["lean_acasxu_2full_proofs"]
@@ -436,9 +437,9 @@ def make_fig3():
     ax1.set_ylim(c1["domain"][0][1] - 0.05, c1["domain"][1][1] + 0.05)
     ax1.set_xlabel("$\\theta$ (rad)"); ax1.set_ylabel("$\\omega$ (rad/s)")
     kd1 = c1["kd_stats"]
-    ax1.set_title(f"A. C1 Pendulum\n({kd1['leaf_certified']} ROA + {kd1['outside_roa']} Out = {kd1['leaf_certified'] + kd1['outside_roa']} Lean)")
+    ax1.set_title(f"A. C1 Pendulum\n({kd1['leaf_certified']} Dec. + {kd1['outside_roa']} Out = {kd1['leaf_certified'] + kd1['outside_roa']} Lean)")
     ax1.legend(handles=[
-        patches.Patch(fc="#d6eaf8", ec="#1b4f72", label="ROA Leaf"),
+        patches.Patch(fc="#d6eaf8", ec="#1b4f72", label="Coupled-Dec. Leaf"),
         patches.Patch(fc="#ebedef", ec="#95a5a6", label="V > ρ"),
         patches.Patch(fc="#2ecc71", ec="#145a32", label="eqBall"),
         Line2D([0], [0], color="black", ls="--", lw=1.1, label="V=ρ"),
@@ -464,9 +465,9 @@ def make_fig3():
     ax2.set_ylim(d2[0][1] - 0.02, d2[1][1] + 0.02)
     ax2.set_xlabel("$d_e$ (m)"); ax2.set_ylabel("$\\theta_e$ (rad)")
     kd2 = c2["partA_dubins"]["kd_stats"]
-    ax2.set_title(f"B. C2A Dubins\n({kd2['leaf_certified']} ROA + {kd2['outside_roa']} Out = {kd2['leaf_certified'] + kd2['outside_roa']} Lean)")
+    ax2.set_title(f"B. C2A Dubins\n({kd2['leaf_certified']} Dec. + {kd2['outside_roa']} Out = {kd2['leaf_certified'] + kd2['outside_roa']} Lean)")
     ax2.legend(handles=[
-        patches.Patch(fc="#fdebd0", ec="#935116", label="ROA Leaf"),
+        patches.Patch(fc="#fdebd0", ec="#935116", label="Coupled-Dec. Leaf"),
         patches.Patch(fc="#ebedef", ec="#95a5a6", label="V > ρ"),
         patches.Patch(fc="#2ecc71", ec="#145a32", label="eqBall"),
         Line2D([0], [0], color="black", ls="--", lw=1.1, label="V=ρ"),
@@ -536,7 +537,7 @@ def make_fig4():
     ax1.set_ylabel("Pole Rate $\\dot{\\theta}$ (rad/s)")
     kd3 = c3["kd_stats"]
     roa_th_max3 = max(max(abs(b["th_lo"]), abs(b["th_hi"])) for b in c3v["proj_boxes"] if b["kind"] != "outsideROA")
-    ax1.set_title(f"A. C3 4D CartPole (sample |θ|≤{roa_th_max3:.2f} rad)\n30,749 C Cells; Lean eqBox (0.39%) + 16/16 Cells")
+    ax1.set_title(f"A. C3 4D CartPole (sample |θ|≤{roa_th_max3:.2f} rad)\n30,749 C Cells; eqBox (0.39%) + 16 Subtrees", fontsize=9.2)
     ax1.legend(handles=[
         patches.Patch(fc="#d6eaf8", ec="#2471a3", alpha=0.6, label=f"ROA Sample ({len(c3v['proj_boxes'])})"),
         patches.Patch(fc="#2ecc71", ec="#145a32", label=f"C-Tree eqBall ({len(eqs3)} cells)"),
@@ -565,7 +566,7 @@ def make_fig4():
     ax2.set_xlabel("Roll Angle $\\theta$ (rad)")
     ax2.set_ylabel("Roll Rate $\\omega$ (rad/s)")
     th_max4 = c4["domain"][1][2]
-    ax2.set_title(f"B. C4 6D PVTOL (|θ|≤{th_max4:.3f} rad, Compact)\n9,479 C Cells; Lean eqBox (0.024%) + 16/16 Cells")
+    ax2.set_title(f"B. C4 6D PVTOL (|θ|≤{th_max4:.3f} rad, Compact)\n9,479 C Cells; eqBox (0.024%) + 16 Subtrees", fontsize=9.2)
     ax2.legend(handles=[
         patches.Patch(fc="#fdebd0", ec="#b9770e", alpha=0.6, label=f"Box Sample ({len(c4v['proj_boxes'])})"),
         patches.Patch(fc="#2ecc71", ec="#145a32", label=f"C-Tree eqBall ({len(eqs4)} cells)"),
@@ -582,10 +583,10 @@ def make_fig5():
     ms_v3 = json.loads(ms_v3_p.read_text(encoding="utf-8"))
     v4 = json.loads((RES / "exp_v4_summary.json").read_text(encoding="utf-8"))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 4.25), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.8, 4.1), dpi=300)
 
     strats = ["random_unstable", "max_width", "babsr", "fsb", "countermodel_lifting"]
-    labels = ["Rand.", "Width", "BaBSR", "FSB*", "Ours"]
+    labels = ["Rand.", "Width", "BaBSR", "FSB", "Ours"]
     safe_cnts = [ms_v3["strategies"][s]["safe_total"] for s in strats]
     fals_cnts = [ms_v3["strategies"][s]["falsified_total"] for s in strats]
     solved = [ms_v3["strategies"][s]["solved_total"] for s in strats]
@@ -601,7 +602,7 @@ def make_fig5():
     ax1_r.spines["right"].set_visible(True)
     ax1_r.spines["right"].set_color("#1f618d")
     ax1_r.plot(x, tot_ts, "D-", color="#1f618d", lw=1.8, markersize=5.5, markeredgecolor="white", markeredgewidth=0.9, zorder=7, label="Total Time (s, right)")
-    ax1_r.set_ylabel("Total Time Across 200 MLPs (s)", color="#1f618d")
+    ax1_r.set_ylabel("Total Time (s)", color="#1f618d")
     ax1_r.tick_params(axis="y", colors="#1f618d", direction="out", pad=3)
     ax1_r.set_ylim(0, 740)
 
@@ -629,8 +630,8 @@ def make_fig5():
     zip_to = [v4["families"][f].get("z3_ibp_timeout", 0) for f in fams]
     z3_ver = v4.get("z3_version", "5.4.1")
 
-    x2 = np.arange(len(fams)) * 1.18
-    w2 = 0.22
+    x2 = np.arange(len(fams)) * 1.24
+    w2 = 0.20
     x_z3 = np.array([x2[0] - w2, x2[1] - w2, x2[2] - w2, x2[3] - w2, x2[4] - 1.5 * w2])
     x_zip = np.array([x2[0], x2[1], x2[2], x2[3], x2[4] - 0.5 * w2])
     x_ocpu = np.array([x2[0] + w2, x2[1] + w2, x2[2] + w2, x2[3] + w2, x2[4] + 0.5 * w2])
@@ -653,16 +654,16 @@ def make_fig5():
     for idx_f, (rect, val, n_to) in enumerate(zip(b_zip, zip_ms, zip_to)):
         vtxt = f"{val/1000.0:.1f}s" if val >= 1000 else f"{val:.0f}"
         txt = f"{vtxt}\n({n_to}/5 TO)" if n_to > 0 else vtxt
-        dx = 0.28 if idx_f == 4 else 0.03
+        dx = 0.28 if idx_f == 4 else (0.05 if idx_f == 2 else 0.03)
         mult = 1.35 if idx_f == 4 else 1.32
         ax2.text(rect.get_x() + rect.get_width() / 2 + dx, val * mult, txt, ha="center", va="bottom", fontsize=6.5)
     for idx_f, (rcpu, vcpu) in enumerate(zip(b_ocpu, ours_cpu_ms)):
         vtxt = f"{vcpu:.0f}" if idx_f == 4 else f"{vcpu:.2f}"
-        dx = 0.0 if idx_f == 4 else 0.02
-        mult = 1.48 if idx_f == 4 else 1.32
-        fs = 5.7 if idx_f == 4 else 6.8
+        dx = 0.01 if idx_f == 4 else 0.02
+        mult = 1.60 if idx_f == 4 else 1.32
+        fs = 6.0 if idx_f == 4 else 6.8
         ax2.text(rcpu.get_x() + rcpu.get_width() / 2 + dx, vcpu * mult, vtxt, ha="center", va="bottom", fontsize=fs)
-    ax2.text(b_ogpu[0].get_x() + b_ogpu[0].get_width() / 2 + 0.09, acas_gpu_ms * 1.32, f"{acas_gpu_ms:.0f}", ha="center", va="bottom", fontsize=6.8)
+    ax2.text(b_ogpu[0].get_x() + b_ogpu[0].get_width() / 2 + 0.06, acas_gpu_ms * 1.38, f"{acas_gpu_ms:.0f}", ha="center", va="bottom", fontsize=6.8)
 
     ax2.set_xticks(x2)
     ax2.set_xticklabels(fam_lbls)
@@ -670,7 +671,7 @@ def make_fig5():
     ax2.set_title(f"B. Stage-2 vs Z3 {z3_ver} (25 Pre-Cert Queries)")
     ax2.legend(loc="upper center", bbox_to_anchor=(0.48, -0.20), ncol=2, fontsize=8.5, frameon=True)
 
-    fig.tight_layout()
+    fig.tight_layout(w_pad=2.8)
     _save_both(fig, "fig5_bab_and_z3_comparison")
 
 

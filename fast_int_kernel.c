@@ -407,7 +407,7 @@ static int verify_single_box_internal(
         x_lo_b[j] = shift_left_checked((i128)x_lo_int[j], shift_x, &ovf);
         x_hi_b[j] = shift_left_checked((i128)x_hi_int[j], shift_x, &ovf);
         if (ovf) { rc = RC_OVERFLOW; goto cleanup; }
-        if (x_hi_b[j] < x_lo_b[j]) { rc = RC_INFEASIBLE; goto cleanup; }
+        if (x_hi_b[j] < x_lo_b[j]) { rc = RC_BAD_ARGS; goto cleanup; }
         cur_l[j] = x_lo_b[j];
         cur_u[j] = x_hi_b[j];
     }

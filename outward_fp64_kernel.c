@@ -27,6 +27,7 @@
 
 #define RC_OK 0
 #define RC_INFEASIBLE 1
+#define RC_BAD_ARGS -1
 #define RC_OOM -3
 
 EXPORT int test_rounding_modes_c(void) {
@@ -320,7 +321,7 @@ static int outward_single_box_internal(
             rc = RC_OK;
             goto cleanup;
         }
-        if (cur_u[j] < cur_l[j]) { rc = RC_INFEASIBLE; goto cleanup; }
+        if (cur_u[j] < cur_l[j]) { rc = RC_BAD_ARGS; goto cleanup; }
     }
     for (int l = 0; l < num_hidden; ++l) {
         ibp_l[l] = ibp_pool + h_offsets[l];
