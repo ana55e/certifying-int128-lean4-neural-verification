@@ -389,6 +389,16 @@ def test_outward_batch_and_highs_split_betas():
     t_batch = time.perf_counter() - t0
     res_batch_neg = fv.outward_fp64_verify_batch(model, xl_b, xh_b, -tc)
 
+    # A valid first box must not hide a malformed later box.
+    bad_lo = xl_b[:2].copy()
+    bad_lo[1, 0] = xh_b[1, 0] + 1.0
+    try:
+        fv.outward_fp64_verify_batch(model, bad_lo, xh_b[:2], tc)
+    except ValueError as err:
+        assert "box 1" in str(err)
+    else:
+        raise AssertionError("Expected ValueError for the inverted second FP64 box")
+
     for i in range(B):
         assert abs(res_single[i]["lb"] - res_batch[i]["lb"]) < 1e-11
         # Monte Carlo soundness check on box corners/random points

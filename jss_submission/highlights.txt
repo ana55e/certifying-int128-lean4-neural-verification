@@ -1,5 +1,0 @@
-Certifying 3-stage pipeline exports C int128 checks to zero-Mathlib Lean 4.
-Soundness parity with outward FP64 (0/35 false claims); C adds GCC/FMA invariance.
-ACAS Xu parity (128/186 vs 125 FP64, 148 nnenum), 0 GT errors, branched 6x50 Lean.
-5-seed BaB matches FSB solve count faster (-9.0% total, -35.4% mutual, p<1e-5).
-Full 2D neural control/barrier proofs in Lean 4 plus C-checked 4D/6D boundary covers.

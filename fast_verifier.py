@@ -1069,6 +1069,10 @@ def outward_fp64_verify_batch(
     for k in range(N):
         if statuses[k] == -3:
             raise MemoryError("outward_fp64_batch_boxes_c OOM")
+        if statuses[k] == -1:
+            raise ValueError(f"outward_fp64_verify_batch: invalid arguments or inverted root box {k} (x_lo > x_hi)")
+        if statuses[k] not in (0, 1):
+            raise RuntimeError(f"outward_fp64_verify_batch: unexpected status {statuses[k]} for box {k}")
         if statuses[k] == 1:
             out.append({"infeasible": True, "lb": 1e30, "A_lo": out_Al0[k].copy(), "certified_gt0": True})
         else:

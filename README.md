@@ -1,56 +1,90 @@
-# Certifying Neural Network Verification and Discrete-Time Control (`__int128` + Lean 4.36.0)
+# Separating Search from Trust
 
-This repository implements a three-stage certifying verification pipeline that decouples **untrusted Stage-1 floating-point optimization** (CPU/GPU $\alpha,\beta$-CROWN slopes, PGD primal search, HiGHS LP duals) from a **guarded Stage-2 exact C `__int128` verifier kernel** (`fast_int_kernel.c` with Python `BigInt` fallback `fast_verifier._exact_int_verify_py_beta` and `FE_UPWARD` `outward_fp64_kernel.c` parity baseline) and a **standalone zero-Mathlib Stage-3 Lean `v4.36.0` proof checker** (`lean_verifier/CertVerifier/`).
+Replication materials for **Separating Search from Trust: A Certifying Architecture for Sound Neural Network Verification with Exact Integer Checking and Lean 4 Certificates** by Anas Hajbi, Mohammed VI Polytechnic University.
 
-## Repository Layout
+The search stage proposes slopes, branching decisions and candidate counterexamples. A guarded integer checker recomputes bounds. Selected certificates can also be checked in Lean 4. The reported experiments concern compact ReLU networks and bounded discrete-time control problems.
 
-- `fast_int_kernel.c` — Overflow-checked signed 128-bit integer verifier kernel (`RC_OVERFLOW = -2`, `RC_OOM = -3`, `RC_INFEASIBLE = 1`).
-- `outward_fp64_kernel.c` — Single-mode IEEE-754 `FE_UPWARD` outward-rounded FP64 parity baseline with FTZ/DAZ subnormal and `RC_OOM` guards.
-- `fast_verifier.py` — PyTorch CROWN/BaB search, ctypes wrappers, exact `Fraction` VNNLIB parser, analytic ONNX weight-perturbation (`eps_onnx`) bound, and `eval_onnx_exact_rational`.
-- `verifier_core.py`, `control_train_utils.py` — Arbitrary-precision Python reference verifier, modal polyhedral partitioning, BFS `CellSubtree` refinement, and Lean certificate exporter.
-- `build_kernels.ps1`, `requirements.txt`, `test_fast_verifier.py` — Reproducible C kernel build script, Python dependencies, and 8-part regression suite (`8/8`).
-- `exp_v1_acasxu_benchmark.py`, `exp_v1_supplemental_audit.py`, `exp_v1_nnenum_and_groundtruth.py`, `export_acasxu_branched_lean.py` — 186-instance VNN-COMP ACAS Xu parity benchmark, official VNN-COMP 2023 ground-truth scoring (`139` UNSAT + `47` SAT, `0` errors), single-process external `nnenum 1.0.1` (`148/186`) comparison, stage profiling, CPU$\to\texttt{\_\_int128}$ (`128/186`), exact-rational SAT validation, and `2` root-level plus `1` root-unprovable branched 2-box `6x50` Lean proof exports (`AcasXuCert`).
-- `exp_v2_soundness_and_bitwidth_ablation.py`, `exp_determinism_audit.py`, `exp_tcb_fuzz_and_eps_audit.py` — Constructive shared-$\alpha_{64}$ floating-point exploit stress test (`0/35`), bit-width scaling, GCC flag/FMA determinism audit, `10,000`-case C-vs-Python differential fuzzer + `200`-case forced `RC_OVERFLOW` fallback tests (`0` mismatches), independent `Fraction` `eps_onnx` cross-check (`185` boxes, `0` underestimates), TCB LOC/cert-size inventory, and `403.3 MB` peak RSS measurement.
-- `exp_v3_fair_bab_ablation.py`, `exp_v3_multiseed_wilcoxon.py`, `exp_v4_z3_smt_comparison.py` — Single-seed 40-MLP + 5-seed 200-MLP Wilcoxon ReLU BaB ablations (`SplitBaBCert` export); exact `z3.Q` SMT sanity-check & checking-overhead comparison against `Z3 5.4.1`.
-- `exp_c1_pendulum_neural_ctrl.py` .. `exp_c4_quadrotor_6d.py` — Closed-loop 2D Pendulum, 2D Dubins + 2D Autonomous Hopf Neural Barrier (`optCtrl := none`), and high-dimensional 4D CartPole / 6D PVTOL C-verifier scalability stress tests with local `EqBallTree` + `CellSubtree` Lean boundary refinement.
-- `lean_verifier/` — Zero-Mathlib Lean `v4.36.0` package (`606` build jobs, `57` distinct audited theorems via `60` `#print axioms` checks on standard axioms only, zero `sorryAx`, zero `native_decide`).
-- `generate_paper_figures.py` — Generates vector PDF and 300-DPI PNG figures in `figures/`.
-- `jss_submission/` — Primary **Journal of Systems and Software (`JSS`, Elsevier)** LaTeX submission bundle (`main.tex`, `references.bib`, `highlights.txt`, `cover_letter.txt`, `figures/`). (`jsa_submission/` retained as prior backup.)
+## Start with the saved results
 
-## Build & Reproduction Steps (Windows 10, Python 3.10, MinGW GCC 12+, Lean v4.36.0)
+From the repository root, run the following with Python 3.10 or later. The first command needs only the standard library. It reads the saved outputs without rebuilding or changing them. The second adds paired Wilcoxon tests using SciPy.
 
-```powershell
-# 1. Install Python packages
-py -3.10 -m pip install -r requirements.txt
-
-# 2. Build Stage-2 C DLLs cleanly
-powershell -ExecutionPolicy Bypass -File .\build_kernels.ps1
-
-# 3. Run core regression tests (8/8)
-py -3.10 test_fast_verifier.py
-
-# 4. Run compiler/FMA determinism and verification experiments
-py -3.10 -u exp_determinism_audit.py
-py -3.10 -u exp_tcb_fuzz_and_eps_audit.py
-py -3.10 -u exp_v2_soundness_and_bitwidth_ablation.py
-py -3.10 -u exp_v3_fair_bab_ablation.py
-py -3.10 -u exp_v3_multiseed_wilcoxon.py
-py -3.10 -u exp_v1_acasxu_benchmark.py
-py -3.10 -u exp_v1_supplemental_audit.py
-py -3.10 -u exp_v1_nnenum_and_groundtruth.py
-py -3.10 -u export_acasxu_branched_lean.py
-py -3.10 -u exp_v4_z3_smt_comparison.py
-py -3.10 -u exp_c1_pendulum_neural_ctrl.py
-py -3.10 -u exp_c2_pathtracking_and_cbf.py
-py -3.10 -u exp_c3_cartpole_4d.py
-py -3.10 -u exp_c4_quadrotor_6d.py
-
-# 5. Generate vector PDF & 300-DPI PNG figures
-py -3.10 generate_paper_figures.py
-
-# 6. Build and verify all 57 Lean 4.36.0 theorems (606 jobs)
-Set-Location lean_verifier
-& "$env:USERPROFILE\.elan\bin\lake.exe" build
+```sh
+python tools/check_results.py
+python tools/check_results.py --stats
 ```
 
-Note on C `__int128` portability: `__int128` compiles natively under 64-bit GCC/Clang (`x86_64` / `aarch64`), whereas MSVC and 32-bit ILP32 targets require 64-bit limb emulation or Python `BigInt` fallback.
+The script joins records by instance, checks completed verdicts against the supplied reference labels, and recomputes selected counts, timing summaries and overlaps. It checks recorded validation flags for SAT witnesses. It does not rerun the solver, reevaluate witnesses or check proof terms.
+
+### ACAS Xu
+
+One sweep of 186 queries used a nominal five-second budget. The integer and FP64 rows below use CPU search. FP64 precomputes the ONNX perturbation allowance outside the timer. The integer run computes it within the timed region. This comparison measures the recorded pipelines and cannot establish equivalent runtime or isolate kernel speed.
+
+| Pipeline | UNSAT | SAT | Unresolved | Solved | Mean recorded seconds | Mean with 5 s per timeout |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Guarded integer | 87 | 41 | 58 | 128 | 2.0900 | 2.0739 |
+| Outward-rounded FP64 | 84 | 41 | 61 | 125 | 2.4002 | 2.3661 |
+| nnenum 1.0.1 | 106 | 42 | 38 | 148 | 1.8002 | 1.4923 |
+
+Every completed verdict agreed with the supplied reference. CPU integer and FP64 solved 122 queries in common. The integer run solved six others and FP64 solved three others. All solved queries in the table finished within five seconds. The recorded means include timeout overruns, including a 62.203 s nnenum timeout on network 5_8, property 1.
+
+### Which results have Lean certificates?
+
+| Result | What is checked |
+| --- | --- |
+| ACAS Xu | Two root certificates and one two-box certificate in [AcasXuCert](lean_verifier/CertVerifier/Benchmarks/AcasXuCert.lean). The proof build is separate from the timed search. |
+| Two-dimensional control | Full partitions for the pendulum, path-tracking and autonomous barrier examples under the encoded model assumptions. |
+| Four- and six-dimensional control | C checks the outer partitions. Lean checks local equilibrium regions and selected boundary subtrees. There is no single Lean theorem for either full outer partition. |
+
+See [the branched proof](lean_verifier/CertVerifier/Benchmarks/AcasXuCert/Proof2Branched.lean) for the one-sided perturbation assumption `hPert`. ONNX and VNNLIB translation, the perturbation calculation, the rational-to-real argument and the fidelity of the encoded plant remain external obligations. The proofs concern the encoded mathematical models. Runtime-only checks also rely on the C and Python implementations.
+
+## Recheck the Lean sources
+
+The [toolchain file](lean_verifier/lean-toolchain) selects Lean 4.36.0. Install Lean and Lake via elan. From the repository root, build the committed proof sources before regenerating experiments.
+
+```sh
+cd lean_verifier
+lake build CertVerifier.Benchmarks.AcasXuCert
+lake build
+cd ..
+```
+
+The first target covers the ACAS examples. The full package includes control, branching and smoke-test modules. The sources contain 60 `#print axioms` directives, including three repeated queries in the ACAS umbrella module. Build logs, theorem statements and assumptions matter more than the number of Lake jobs.
+
+## Rebuild the runtime checks
+
+The experimental setup used Windows 10 x64, Python 3.10.6, MinGW GCC 12.2.0, PyTorch 2.4.1 with CUDA 12.4, SciPy 1.15.3 and Z3 5.4.1. The workstation had an i7-10750H CPU and an RTX 3060 Laptop GPU. The requirements file specifies ranges for several packages. Install a compatible CUDA build of PyTorch for the GPU runs. Python loads local DLLs, and the exporter expects Lake at the default Windows elan location. The logging-only check above is platform independent.
+
+Use a fresh working copy. The experiment and plotting scripts write to tracked paths in `results/`, `lean_verifier/` and `figures/`. In PowerShell with GCC on PATH, Python 3.10 selected and the appropriate environment active, run
+
+```powershell
+python -m pip install -r requirements.txt
+.\build_kernels.ps1
+python test_fast_verifier.py
+```
+
+The [integer kernel](fast_int_kernel.c) uses checked signed 128-bit arithmetic and a Python arbitrary-precision fallback for overflow. The [FP64 kernel](outward_fp64_kernel.c) is the directed-rounding baseline. Keep its rounding flags and subnormal checks enabled.
+
+## Locate or rerun each experiment
+
+The ACAS model files, properties and instance list are in [benchmarks/acasxu](benchmarks/acasxu/). Run experiment scripts with `python -u SCRIPT.py` at the repository root. For the ACAS sequence, run the main benchmark, supplemental CPU audit, comparison and branched exporter in the order shown. The main benchmark can regenerate the root proof modules.
+
+| Evidence | Scripts in run order | Records under [results](results/) |
+| --- | --- | --- |
+| GCC settings and precision | `exp_determinism_audit.py`, `exp_v2_soundness_and_bitwidth_ablation.py` | `exp_determinism_audit.json`, `exp_v2_soundness_40.csv`, `exp_v2_bitwidth_sweep.csv` |
+| Differential and perturbation checks | `exp_tcb_fuzz_and_eps_audit.py` | `exp_tcb_fuzz_and_eps_audit.json` |
+| ACAS Xu | `exp_v1_acasxu_benchmark.py`, `exp_v1_supplemental_audit.py`, `exp_v1_nnenum_and_groundtruth.py`, `export_acasxu_branched_lean.py` | `exp_v1_acasxu_186.csv`, `exp_v1_supplemental_audit.json`, `exp_v1_external_and_gt.json`, `exp_v1_branched_lean_proof.json` |
+| Branching | `exp_v3_fair_bab_ablation.py`, `exp_v3_multiseed_wilcoxon.py` | `exp_v3_multiseed_200.csv`, `exp_v3_multiseed_wilcoxon.json` |
+| Control | `exp_c1_pendulum_neural_ctrl.py`, `exp_c2_pathtracking_and_cbf.py`, `exp_c3_cartpole_4d.py`, `exp_c4_quadrotor_6d.py` | `exp_c1_*.json` through `exp_c4_*.json` |
+| Z3 comparison | `exp_v4_z3_smt_comparison.py` | `exp_v4_z3_comparison.csv` and `exp_v4_summary.json` |
+
+The comparison script reads the existing [nnenum results](results/exp_v1_nnenum_186.csv). It does not launch nnenum. It requests VNN-COMP 2023 reference labels and can fall back to the [cached labels](results/acasxu_vnncomp_ground_truth_186.csv). The five-second runs are separate from official competition runs.
+
+Run `python generate_paper_figures.py` to redraw the figures. The manuscript's Figures 1 through 6 correspond to figure stems `fig0`, `fig1`, `fig2`, `fig5`, `fig3` and `fig4`, respectively.
+
+## Citation and provenance
+
+- [Zenodo record for all versions](https://doi.org/10.5281/zenodo.25257028)
+- [Original version 1.0.0](https://doi.org/10.5281/zenodo.25257029) — archived source snapshot, Lean certificates, and recorded benchmark logs.
+- Release `v1.0.1` — adds inverted-root input guards across single-box and batched wrappers, regression tests, venue-neutral documentation, and `tools/check_results.py`. Saved benchmark logs and Lean proof sources are unchanged between releases.
+
+When citing a run, record its exact release or commit and distinguish saved results from new measurements. The repository code is released under the [MIT license](LICENSE). See the original VNN-COMP sources for benchmark and reference data provenance.

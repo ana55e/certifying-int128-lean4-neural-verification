@@ -32,9 +32,6 @@ lean_verifier/build/
 *.pdf_tex
 *_overleaf.zip
 
-# Prior venue draft folder (kept local only)
-jsa_submission/
-
 # Local internal notes / drafts (kept private)
 sound_float_to_int_neural_verification.md
 option_b_fp16_gpu_int_verification.md
@@ -46,3 +43,14 @@ paper_results_option_a.md
 Thumbs.db
 .vscode/
 .idea/
+
+# Local submission packages and private editorial materials
+*_submission/
+*_submission_overleaf.zip
+Neurocomputing-revision.*
+GitHub-update.zip
+Pre-submission-review.md
+cover_letter*.txt
+cover_letter*.pdf
+cover_letter*.docx
+*_Biography.docx
