@@ -9,7 +9,7 @@ Exports BOTH as standalone verified Lean 4 modules:
   - `CertVerifier/Benchmarks/CBFSafetyCert.lean`
 and compiles both via `lake.exe build`.
 """
-
+# See PathTrackingCert.lean and CBFSafetyCert.lean under lean_verifier/CertVerifier/Benchmarks/.
 import json
 import math
 from fractions import Fraction

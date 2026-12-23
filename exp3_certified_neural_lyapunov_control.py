@@ -7,7 +7,7 @@ Saves:
   - results/exp3_lyapunov_cell_certificates.csv
   - results/exp3_lyapunov_summary.csv
 """
-
+# See results/exp3_lyapunov_cell_certificates.csv for the individual cells.
 from collections import deque
 import csv
 from fractions import Fraction

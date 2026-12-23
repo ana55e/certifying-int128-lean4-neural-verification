@@ -7,7 +7,7 @@ zero disagreements across our 186 benchmark instances: 139 UNSAT + 47 SAT), inte
 matched 5.0 s single-process `nnenum` workstation benchmark (`results/exp_v1_nnenum_186.csv`),
 and diagnoses the 6 missed SAT instances under our 5.0 s BaB budget.
 """
-
+# This comparison reads results/exp_v1_nnenum_186.csv from an earlier run.
 import csv
 import json
 from pathlib import Path

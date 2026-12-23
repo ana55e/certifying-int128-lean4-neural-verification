@@ -24,7 +24,7 @@ exp_tcb_fuzz_and_eps_audit.py — Standalone TCB Validation & Hardening Audit
    Records exact line counts, file sizes, and peak process RSS during 4D/6D certificate
    checking.
 """
-
+# See results/exp_tcb_fuzz_and_eps_audit.json for the saved audit.
 from fractions import Fraction
 import ctypes
 import json

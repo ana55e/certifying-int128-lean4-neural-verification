@@ -8,7 +8,7 @@ exp_v1_supplemental_audit.py — Supplemental ACAS Xu Audit:
 
 Saves: results/exp_v1_supplemental_audit.json
 """
-
+# The CPU integer records are in results/exp_v1_supplemental_audit.json.
 import csv
 from fractions import Fraction
 import heapq

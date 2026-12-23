@@ -12,7 +12,7 @@ Provides:
   - extract_countermodel_and_lifting_scores: primal falsifier + countermodel-lifting neuron scorer
   - export_lean4_certificate: emits standalone Lean 4 integer proof witness
 """
-
+# See results/sample_certified_margin.lean for an example of the certificate format.
 import math
 import random
 import struct

@@ -1,6 +1,6 @@
 /*
  * fast_int_kernel.c
- *
+ * See build_kernels.ps1 for the build flags and test_fast_verifier.py for regression tests.
  * Zero-Trust Pure-Integer (__int128) Backward CROWN & beta-CROWN Verifier Kernel.
  * Implements Lemma 1 (Endpoint-Convexity Upper-Chord Soundness, zero remainder loss),
  * Theorem 1 (Directed Floor-Division Affine & Lower-Slope Soundness), exact integer

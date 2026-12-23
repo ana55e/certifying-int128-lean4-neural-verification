@@ -1,7 +1,7 @@
 """
 Download official VNN-COMP 2021 ACAS Xu benchmark suite (45 ONNX networks, 10 VNNLIB specs, instances CSV).
 """
-
+# The case list is benchmarks/acasxu/acasxu_instances.csv.
 import csv
 import os
 import urllib.request

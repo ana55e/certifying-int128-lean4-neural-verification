@@ -22,7 +22,7 @@ Saves:
   - results/exp_v3_summary.json
   - lean_verifier/CertVerifier/Benchmarks/SplitBaBCert.lean
 """
-
+# See results/exp_v3_fair_bab_ablation.csv for the single-seed comparison.
 import csv
 import heapq
 import json

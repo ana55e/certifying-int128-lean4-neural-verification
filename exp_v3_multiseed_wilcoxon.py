@@ -10,7 +10,7 @@ Saves:
   - results/exp_v3_multiseed_200.csv (1,000 runs)
   - results/exp_v3_multiseed_wilcoxon.json
 """
-
+# See results/exp_v3_multiseed_200.csv for the paired observations.
 import concurrent.futures
 import csv
 import json

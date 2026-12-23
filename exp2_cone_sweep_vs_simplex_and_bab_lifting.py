@@ -7,7 +7,7 @@ Saves:
   - results/exp2_sweep_vs_simplex_speed.csv
   - results/exp2_bab_countermodel_lifting.csv
 """
-
+# See results/exp2_sweep_vs_simplex_speed.csv for the timing comparison.
 from collections import deque
 import csv
 import math

@@ -12,7 +12,7 @@ Updates:
 Saves:
   - results/exp_v1_branched_lean_proof.json
 """
-
+# Run lake build CertVerifier.Benchmarks.AcasXuCert from lean_verifier/ to check the saved examples.
 import json
 import re
 import subprocess

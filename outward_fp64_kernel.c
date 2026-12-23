@@ -1,6 +1,6 @@
 /*
  * outward_fp64_kernel.c
- *
+ * See build_kernels.ps1 for the build flags and test_fast_verifier.py for regression tests.
  * ERAN/DeepPoly-style IEEE-754 Single-Mode Outward-Rounded Double (`FE_UPWARD` + exact
  * IEEE negation trick `-rn_up((-a) + (-b)) <= a + b`) CROWN & beta-CROWN Baseline.
  * Eliminates inner-loop fesetround() pipeline flushes while preserving 100% IEEE soundness,

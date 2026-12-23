@@ -23,7 +23,7 @@ ACASXu_run2a_1_1 (prop_1) and logs:
 
 Saves: results/exp_determinism_audit.json
 """
-
+# Compare compiler profiles in results/exp_determinism_audit.json.
 import _ctypes
 import ctypes
 import json

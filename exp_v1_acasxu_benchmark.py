@@ -22,7 +22,7 @@ Saves:
   - results/exp_v1_summary.json
   - lean_verifier/CertVerifier/Benchmarks/AcasXuCert.lean + shards
 """
-
+# See results/exp_v1_acasxu_186.csv for the per-instance records.
 import argparse
 import csv
 import ctypes

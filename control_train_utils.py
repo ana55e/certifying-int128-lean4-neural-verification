@@ -5,7 +5,7 @@ certificate exporter (`CertVerifier.Benchmarks.*`).
 
 Always execute with `py -3.10`.
 """
-
+# See lean_verifier/CertVerifier/Benchmarks/ for the exported control certificates.
 import math
 import os
 import time

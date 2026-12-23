@@ -1,5 +1,5 @@
 # Build script for Stage-2 C verifier kernels (MinGW GCC 12+)
-# Usage: .\build_kernels.ps1
+# After building with .\build_kernels.ps1, run python test_fast_verifier.py
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 

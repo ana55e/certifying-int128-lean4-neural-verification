@@ -10,7 +10,7 @@ PDF (for LaTeX inclusion) and 300-DPI PNG (for preview/Markdown) for all 6 figur
   4. fig4_highdim_4d_6d_control.{pdf,png}
   5. fig5_bab_and_z3_comparison.{pdf,png}
 """
-
+# See figures/README.md for the PDF and PNG file pairs.
 import ast
 import csv
 import json

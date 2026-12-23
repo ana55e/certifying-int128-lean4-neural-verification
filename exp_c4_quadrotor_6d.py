@@ -13,7 +13,7 @@ Certifies 100.00% of [-1, 1]^6 modal hypercube via batched C __int128 (`y_in_dom
 self-invariance via `certify_eq_ball_kdtree`, exports Lean 4 `EqBallTree` + 16 hardest boundary
 `VerifiedCoupledCellCert` proofs (w/ BFS refinement) to `Benchmarks/Quadrotor6DCert.lean`, and builds cleanly via `lake.exe`.
 """
-
+# See results/exp_c4_quadrotor_6d.json for the outer partition checked in C.
 import itertools
 import json
 import math

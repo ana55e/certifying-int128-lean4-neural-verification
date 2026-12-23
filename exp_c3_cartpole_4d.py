@@ -13,7 +13,7 @@ Certifies 100.00% of 4D ROA via batched C __int128 + full `eqBall` containment v
 exports full Lean 4 `EqBallTree` + 16 hardest boundary `VerifiedCoupledCellCert` proofs (w/ BFS refinement)
 to `Benchmarks/CartPole4DCert.lean`, and builds cleanly via `lake.exe`.
 """
-
+# See results/exp_c3_cartpole_4d.json for the outer partition checked in C.
 import json
 import math
 from fractions import Fraction

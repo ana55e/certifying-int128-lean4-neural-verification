@@ -9,7 +9,7 @@ Exact PlantProgram: state / ctrl / sinStep(auxBits=8) / linComb (verified end-to
 Exports COMPLETE kd-tree (`VerifiedDyadicTree` + `EqBallTree` + `PlantProgram`) to Lean 4
 (`Benchmarks/PendulumFullCert.lean`) and compiles via `lake.exe build`.
 """
-
+# See lean_verifier/CertVerifier/Benchmarks/PendulumFullCert.lean for the proof.
 import json
 import math
 from fractions import Fraction

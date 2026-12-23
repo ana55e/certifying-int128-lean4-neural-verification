@@ -15,7 +15,7 @@ Saves:
   - results/exp_v2_bitwidth_sweep.csv
   - results/exp_v2_soundness_and_bitwidth.json
 """
-
+# See results/exp_v2_bitwidth_sweep.csv for the precision sweep.
 import csv
 import json
 import math

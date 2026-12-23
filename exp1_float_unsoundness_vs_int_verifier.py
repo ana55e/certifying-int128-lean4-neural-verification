@@ -8,7 +8,7 @@ Saves:
   - results/exp1_scaling_overhead.csv
   - results/sample_certified_margin.lean
 """
-
+# See results/exp1_soundness_audit.csv for the recorded verdicts.
 import csv
 import math
 import os
